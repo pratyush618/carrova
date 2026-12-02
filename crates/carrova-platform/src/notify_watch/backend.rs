@@ -93,20 +93,18 @@ impl Backend for RecommendedWatcher {
         old: &[PathBuf],
         dirs: &[PathBuf],
     ) -> Result<Vec<Result<(), PlatformError>>, PlatformError> {
-        let mut paths = self.paths_mut();
+        // Per path, not `update_paths`: that batch stops at the first
+        // failure, and each dir's result is needed.
         for dir in old {
             // Fails where there is no watch (left) to drop.
-            let _ = paths.remove(dir);
+            let _ = self.unwatch(dir);
         }
-        let added = dirs
+        Ok(dirs
             .iter()
             .map(|dir| {
-                paths
-                    .add(dir, RecursiveMode::NonRecursive)
+                self.watch(dir, RecursiveMode::NonRecursive)
                     .map_err(|e| io_err(dir, e))
             })
-            .collect();
-        paths.commit().map_err(|e| io_err("<watch>", e))?;
-        Ok(added)
+            .collect())
     }
 }
