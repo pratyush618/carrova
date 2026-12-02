@@ -7,7 +7,7 @@ use std::thread;
 use std::time::Duration;
 
 use notify::event::ModifyKind;
-use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
+use notify::{ErrorKind, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 
 use super::{Backend, Found, Wake, first_watch, follow, io_err};
 use crate::{DirWatch, PlatformError};
@@ -93,20 +93,23 @@ impl Backend for RecommendedWatcher {
         old: &[PathBuf],
         dirs: &[PathBuf],
     ) -> Result<Vec<Result<(), PlatformError>>, PlatformError> {
-        let mut paths = self.paths_mut();
+        // Per path, not `update_paths`: that batch stops at the first
+        // failure, and each dir's result is needed.
         for dir in old {
             // Fails where there is no watch (left) to drop.
-            let _ = paths.remove(dir);
+            let _ = self.unwatch(dir);
         }
-        let added = dirs
-            .iter()
-            .map(|dir| {
-                paths
-                    .add(dir, RecursiveMode::NonRecursive)
-                    .map_err(|e| io_err(dir, e))
-            })
-            .collect();
-        paths.commit().map_err(|e| io_err("<watch>", e))?;
+        let mut added = Vec::with_capacity(dirs.len());
+        for dir in dirs {
+            match self.watch(dir, RecursiveMode::NonRecursive) {
+                // The shared stream (FSEvents) failed to restart: no dir is
+                // watched now, whatever the earlier results said.
+                Err(e) if matches!(e.kind, ErrorKind::WatchStartFailed) => {
+                    return Err(io_err("<watch>", e));
+                }
+                result => added.push(result.map_err(|e| io_err(dir, e))),
+            }
+        }
         Ok(added)
     }
 }

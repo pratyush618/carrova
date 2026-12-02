@@ -58,9 +58,9 @@ mdns-sd = { version = "0.22.0", default-features = false }
 # Android JavaVM + app context, set by tao's activity or by `android/jni.rs`.
 ndk-context = "0.1.1"
 # Directory watch on macOS (FSEvents) and Windows (ReadDirectoryChangesW); carrova-platform only.
-notify = { version = "8.2.2", default-features = false, features = ["macos_fsevent"] }
+notify = { version = "9.0.0", default-features = false, features = ["macos_fsevent"] }
 # QUIC/TLS: ring backend only (no aws-lc anywhere).
-qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
 quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-ring"] }
 rcgen = { version = "0.14.10", default-features = false, features = ["crypto", "ring"] }
 rpassword = "7"
