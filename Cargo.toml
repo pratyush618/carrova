@@ -60,7 +60,7 @@ ndk-context = "0.1.1"
 # Directory watch on macOS (FSEvents) and Windows (ReadDirectoryChangesW); carrova-platform only.
 notify = { version = "9.0.0", default-features = false, features = ["macos_fsevent"] }
 # QUIC/TLS: ring backend only (no aws-lc anywhere).
-qrcode = { version = "0.15", default-features = false, features = ["svg"] }
+qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
 quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-ring"] }
 rcgen = { version = "0.14.10", default-features = false, features = ["crypto", "ring"] }
 rpassword = "7"
