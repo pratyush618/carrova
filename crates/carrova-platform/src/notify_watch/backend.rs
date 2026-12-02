@@ -7,7 +7,7 @@ use std::thread;
 use std::time::Duration;
 
 use notify::event::ModifyKind;
-use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
+use notify::{ErrorKind, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 
 use super::{Backend, Found, Wake, first_watch, follow, io_err};
 use crate::{DirWatch, PlatformError};
@@ -99,12 +99,17 @@ impl Backend for RecommendedWatcher {
             // Fails where there is no watch (left) to drop.
             let _ = self.unwatch(dir);
         }
-        Ok(dirs
-            .iter()
-            .map(|dir| {
-                self.watch(dir, RecursiveMode::NonRecursive)
-                    .map_err(|e| io_err(dir, e))
-            })
-            .collect())
+        let mut added = Vec::with_capacity(dirs.len());
+        for dir in dirs {
+            match self.watch(dir, RecursiveMode::NonRecursive) {
+                // The shared stream (FSEvents) failed to restart: no dir is
+                // watched now, whatever the earlier results said.
+                Err(e) if matches!(e.kind, ErrorKind::WatchStartFailed) => {
+                    return Err(io_err("<watch>", e));
+                }
+                result => added.push(result.map_err(|e| io_err(dir, e))),
+            }
+        }
+        Ok(added)
     }
 }
