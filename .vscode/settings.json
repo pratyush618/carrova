@@ -1,0 +1,31 @@
+{
+  "rust-analyzer.cargo.targetDir": true,
+  "rust-analyzer.numThreads": 4,
+  "rust-analyzer.cachePriming.numThreads": 2,
+  "rust-analyzer.check.command": "check",
+  "rust-analyzer.check.workspace": false,
+  "rust-analyzer.check.extraArgs": ["--jobs", "4"],
+  "rust-analyzer.check.allTargets": false,
+  "rust-analyzer.files.exclude": [
+    "apps/desktop/src-tauri/gen",
+    "apps/desktop/node_modules",
+    "apps/desktop/dist",
+    "apps/desktop/dist-e2e",
+    "apps/desktop/dist-gallery",
+    "apps/site/dist",
+    "dist"
+  ],
+  "files.watcherExclude": {
+    "**/target/**": true,
+    "**/.venv/**": true,
+    "**/node_modules/**": true,
+    "**/gen/android/**": true,
+    "**/dist*/**": true
+  },
+  "search.exclude": {
+    "**/target": true,
+    "**/gen/android": true,
+    "**/node_modules": true
+  },
+  "typescript.tsserver.maxTsServerMemory": 2048
+}
