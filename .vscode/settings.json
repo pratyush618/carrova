@@ -24,7 +24,7 @@
   },
   "search.exclude": {
     "**/target": true,
-    "**/gen/android": true,
+    "**/gen/android/**/{build,.gradle,.kotlin,.cxx,.externalNativeBuild,.tauri}": true,
     "**/node_modules": true
   },
   "typescript.tsserver.maxTsServerMemory": 2048
