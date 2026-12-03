@@ -27,7 +27,8 @@ blob-report/
 # --- Local tooling ---
 .claude/settings.local.json
 .idea/
-.vscode/
+**/.vscode/*
+!/.vscode/settings.json
 *.swp
 .DS_Store
 
