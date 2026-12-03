@@ -1,17 +1,5 @@
 # Todo
 
-## Workstation build limits (2026-12-03)
-
-- [x] Inspect swap, installed tools, Cargo configuration, and editor settings.
-- [x] Set global Cargo defaults and workspace profiles, preserving existing workspace limits.
-- [x] Install and activate earlyoom and zram alongside disk swap.
-- [x] Verify Cargo and editor settings, linker, swap, and 8 GiB systemd scope.
-
-Review: earlyoom is enabled and active. The 4 GiB zram device has priority 100, ahead of
-the 8 GiB disk swap at -1. Cargo parsed all 15 workspace members. A temporary offline
-Rust binary built through sccache, Clang, and mold and ran successfully. A test process
-confirmed the scope limit of 8589934592 bytes. Full release build and GUI launch skipped.
-
 Project renamed Porter → Carrova (2026-11-10); older notes use the old name.
 
 Active phase: **Phase 5 — Cross-platform + plugins** (started 2026-11-10). Phase 3 hardware gate and Phase 4 v0.1 gate still pending (user runs them in parallel, 2026-11-10). Phase 4 and earlier archived below.

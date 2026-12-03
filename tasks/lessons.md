@@ -75,6 +75,3 @@ Patterns learned from corrections. One rule per entry: what went wrong, the rule
 ## 2026-11-20 — Docs commits used scopes commitlint rejects; main checkout switched mid-task
 - **What happened:** docs commits used scopes like `mockups`, `tasks` and `plan`, which commitlint does not allow; and work done in the main checkout was at risk because other sessions share it and may switch its branch mid-task.
 - **Rule:** run `just commitlint` before pushing; allowed scopes are in the commitlint config (no `mockups`/`tasks`/`plan`: mockups and plans use `docs(spec)`, todo uses `docs`). Do all work, edits included, in a dedicated worktree, never only the commits: the main checkout is shared with other sessions, which may switch its branch mid-task.
-
-## 2026-12-03 — Track shared VS Code settings
-- Keep root `.vscode/settings.json` in Git so teammates receive workspace defaults. Verify tracking with `git ls-files --error-unmatch .vscode/settings.json`.
