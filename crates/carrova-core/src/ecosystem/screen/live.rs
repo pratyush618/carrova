@@ -148,9 +148,20 @@ impl Live {
 
     /// Take the sharer's news on the `Screen` lane (a viewer).
     fn viewer_heard(&self, msg: &ScreenMsg) {
-        if let ScreenMsg::Quality { slow } = *msg {
-            self.emit(ScreenEvent::Quality { id: self.id, slow });
-        }
+        let id = self.id;
+        let event = match *msg {
+            ScreenMsg::Quality { slow } => ScreenEvent::Quality { id, slow },
+            ScreenMsg::Paused { reason } => {
+                self.shared.screens.set_paused(id, true);
+                ScreenEvent::Paused { id, reason }
+            }
+            ScreenMsg::Resumed => {
+                self.shared.screens.set_paused(id, false);
+                ScreenEvent::Resumed { id }
+            }
+            _ => return,
+        };
+        self.emit(event);
     }
 
     /// The viewer's answers due now: the front-end's, then each second a

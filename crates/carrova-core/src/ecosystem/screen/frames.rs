@@ -16,13 +16,14 @@ use std::time::{Duration, Instant};
 
 use carrova_crypto::identity::DeviceId;
 use carrova_link::{
-    Credits, LaneKind, LinkError, RefuseReason, ScreenMsg, SessionId, StopReason, VideoItem,
-    open_lane_for, recv_video, send_config, send_frame,
+    Credits, LaneKind, LinkError, PauseReason, RefuseReason, ScreenMsg, SessionId, StopReason,
+    VideoItem, open_lane_for, recv_video, send_config, send_frame,
 };
 use carrova_platform::{CaptureTarget, ScreenCapture, VideoConfig};
 use carrova_transport::{Stream, TransportError};
 use serde::{Deserialize, Serialize};
 
+use super::lock::LockWatch;
 use super::rate::{RateController, START};
 use super::table::{Role, ScreenSessionId};
 use super::{ScreenEvent, capture_failed};
@@ -237,6 +238,7 @@ pub(super) struct Sending {
     next_tick: Instant,
     /// Messages for the viewer on the `Screen` lane, oldest first.
     outbox: Vec<ScreenMsg>,
+    lock: LockWatch,
 }
 
 /// The session a [`Sending`] serves.
@@ -284,12 +286,17 @@ impl Sending {
             next_frame: now,
             next_tick: now + SECOND,
             outbox: Vec::new(),
+            lock: LockWatch::new(now),
         })
     }
 
     /// How long the `Screen` lane may be waited on before the next frame
     /// or rate tick is due.
     pub(super) fn wait(&self, now: Instant) -> Duration {
+        if self.lock.locked() {
+            // Nothing to send until the next lock poll.
+            return SLICE;
+        }
         let mut due = self.next_tick;
         if matches!(self.lane, Lane::Open(_)) && self.credits.in_flight() < IN_FLIGHT {
             due = due.min(self.next_frame);
@@ -328,6 +335,12 @@ impl Sending {
     /// Adapt quality and send a frame when due; why the session ends, if
     /// sending ended it.
     pub(super) fn pump(&mut self, now: Instant) -> Option<StopReason> {
+        if let Some(locked) = self.lock.poll(&**self.shared.platform(), now) {
+            self.locked(locked);
+        }
+        if self.lock.locked() {
+            return None;
+        }
         if let Lane::Opening(rx) = &self.lane {
             match rx.try_recv() {
                 Ok(stream) => self.lane = Lane::Open(stream),
@@ -345,6 +358,25 @@ impl Sending {
         }
         self.next_frame = now + Duration::from_secs(1) / u32::from(self.target.fps.max(1));
         self.send(now).err()
+    }
+
+    /// This screen locked (pause) or unlocked (resume with a keyframe).
+    fn locked(&mut self, locked: bool) {
+        tracing::debug!(locked, "screen share lock state");
+        self.shared.screens.set_paused(self.id, locked);
+        let (msg, event) = if locked {
+            let reason = PauseReason::Locked;
+            let event = ScreenEvent::Paused {
+                id: self.id,
+                reason,
+            };
+            (ScreenMsg::Paused { reason }, event)
+        } else {
+            self.capture.keyframe();
+            (ScreenMsg::Resumed, ScreenEvent::Resumed { id: self.id })
+        };
+        self.outbox.push(msg);
+        self.shared.emit(Event::ScreenSession(event));
     }
 
     fn tick(&mut self, now: Instant) {

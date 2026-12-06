@@ -80,6 +80,8 @@ struct Entry {
     live: Option<(Instant, u64)>,
     /// Why it was asked to end, once it was.
     stop: Option<StopReason>,
+    /// The sharer paused it (locked).
+    paused: bool,
     /// The frames this side views (a viewer).
     viewing: Viewing,
 }
@@ -130,6 +132,7 @@ impl Sessions {
             session: None,
             live: None,
             stop: None,
+            paused: false,
             viewing: Viewing::default(),
         });
         Some(id)
@@ -149,6 +152,13 @@ impl Sessions {
             .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
         if let Some(e) = self.lock().iter_mut().find(|e| e.id == id) {
             e.live = Some((Instant::now(), wall));
+        }
+    }
+
+    /// Mark `id` paused (or running again).
+    pub(super) fn set_paused(&self, id: ScreenSessionId, paused: bool) {
+        if let Some(e) = self.lock().iter_mut().find(|e| e.id == id) {
+            e.paused = paused;
         }
     }
 
@@ -251,8 +261,7 @@ impl Sessions {
                     role: e.role,
                     kind: e.kind,
                     since_ms,
-                    // shortcut: nothing pauses yet; the lock pause (4.4) sets it.
-                    paused: false,
+                    paused: e.paused,
                 })
             })
             .collect()

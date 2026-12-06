@@ -14,7 +14,9 @@ use carrova_link::{FeatureState, StopReason};
 use carrova_platform::fake::CaptureEvent;
 use carrova_platform::{Codec, Size, VideoConfig};
 
-use super::sessions::{doc, is_live, screen_events, screens, wait_ended, wait_heard, wait_screen};
+use super::sessions::{
+    doc, is_live, screen_events, screens, sharer, wait_ended, wait_heard, wait_screen,
+};
 use crate::supervisor::device::{Device, pair, wait_until};
 
 /// What the viewer's front-end was handed.
@@ -27,7 +29,7 @@ enum Seen {
 /// A front-end that records what it is handed (and decodes nothing by
 /// itself: tests answer through [`Supervisor::frame_done`]).
 #[derive(Debug, Default)]
-struct Recorder(Mutex<Vec<Seen>>);
+pub(super) struct Recorder(Mutex<Vec<Seen>>);
 
 impl Recorder {
     fn seen(&self) -> Vec<Seen> {
@@ -37,7 +39,7 @@ impl Recorder {
             .clone()
     }
 
-    fn frames(&self) -> Vec<(u64, bool)> {
+    pub(super) fn frames(&self) -> Vec<(u64, bool)> {
         (self.seen().into_iter())
             .filter_map(|s| match s {
                 Seen::Frame { seq, key } => Some((seq, key)),
@@ -72,20 +74,20 @@ impl FrameSink for Recorder {
 
 /// Low views high's screen ("Always allow viewing": no ask); low's
 /// front-end is `sink`.
-struct Viewing {
-    low: Device,
-    high: Device,
-    sl: Supervisor,
-    _sh: Supervisor,
-    sink: Arc<Recorder>,
+pub(super) struct Viewing {
+    pub(super) low: Device,
+    pub(super) high: Device,
+    pub(super) sl: Supervisor,
+    pub(super) sh: Supervisor,
+    pub(super) sink: Arc<Recorder>,
     id: ScreenSessionId,
 }
 
 impl Viewing {
-    fn start() -> Self {
+    pub(super) fn start() -> Self {
         let (low, high, _) = pair(&doc(FeatureState::Ask));
         high.set_policy(&low.id, &doc(FeatureState::On));
-        high.platform.inner.set_screen_encoders(vec![Codec::Vp8]);
+        sharer(&high);
         let sink = Arc::new(Recorder::default());
         let sl = low.start_with_frames(screens(), sink.clone());
         let sh = high.start(screens());
@@ -99,7 +101,7 @@ impl Viewing {
             low,
             high,
             sl,
-            _sh: sh,
+            sh,
             sink,
             id,
         }
@@ -110,7 +112,7 @@ impl Viewing {
     }
 
     /// Decode every frame as it comes until `done`.
-    fn decode_while(&self, mut done: impl FnMut() -> bool) {
+    pub(super) fn decode_while(&self, mut done: impl FnMut() -> bool) {
         let mut decoded = 0;
         wait_until("decoded frames", || {
             let frames = self.sink.frames();

@@ -20,8 +20,8 @@ use carrova_link::{
     ScreenAnswer, ScreenMsg, SessionId, SessionKind, StopReason, accept_lane, open_lane,
     open_lane_for, recv_screen, send_policy, send_screen,
 };
-use carrova_platform::Codec;
 use carrova_platform::fake::CaptureEvent;
+use carrova_platform::{Codec, ScreenLock};
 use carrova_transport::{Connection, Stream};
 
 use crate::supervisor::device::{Device, T, fast, pair, wait_until};
@@ -39,6 +39,12 @@ pub(super) fn doc(screen: FeatureState) -> PolicyDoc {
     let mut doc = PolicyDoc::phone_defaults();
     doc.features.insert(Feature::Screen, screen);
     doc
+}
+
+/// Make `d` able to share its screen: it encodes VP8 and is unlocked.
+pub(super) fn sharer(d: &Device) {
+    d.platform.inner.set_screen_encoders(vec![Codec::Vp8]);
+    d.platform.inner.set_screen_lock(ScreenLock::Unlocked);
 }
 
 /// Wait until `sup` is linked to `peer` and holds its `screen` value.
@@ -75,7 +81,7 @@ fn linked_with(
     let (low, high, _) = pair(&doc(low_screen));
     high.set_policy(&low.id, &doc(high_screen));
     for d in [&low, &high] {
-        d.platform.inner.set_screen_encoders(vec![Codec::Vp8]);
+        sharer(d);
     }
     let (sl, sh) = (low.start(screens()), high.start(high_config));
     low.sees(&high, &sh);
@@ -92,7 +98,7 @@ fn third(l: &Linked, screen: FeatureState) -> (Device, Supervisor) {
     let secret = KnownSecret::from_bytes([9; 32]);
     third.know(&l.high, "High", &secret, &doc(screen));
     l.high.know(&third, "Third", &secret, &doc(screen));
-    third.platform.inner.set_screen_encoders(vec![Codec::Vp8]);
+    sharer(&third);
     let st = third.start(screens());
     let at = |sup: &Supervisor| SocketAddrV4::new(Ipv4Addr::LOCALHOST, sup.port());
     third.sees(&l.high, &l.sh);
@@ -406,7 +412,7 @@ fn double_request_same_device_busy() {
 /// VP8); low dials it raw.
 fn raw_viewer(screen: FeatureState) -> (Device, Device, Supervisor, Connection) {
     let (low, high, secret) = pair(&doc(screen));
-    high.platform.inner.set_screen_encoders(vec![Codec::Vp8]);
+    sharer(&high);
     let sh = high.start(screens());
     let conn = low.dial(&high, &sh, &secret);
     high.wait("linked", |e| matches!(e, Event::LinkUp { .. }));

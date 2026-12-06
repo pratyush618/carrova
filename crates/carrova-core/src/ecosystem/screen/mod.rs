@@ -5,6 +5,7 @@
 
 mod frames;
 mod live;
+mod lock;
 mod rate;
 mod request;
 mod serve;
