@@ -92,6 +92,12 @@ pub enum ScreenMsg {
     },
     /// Nothing else to say; keeps the lane alive.
     Heartbeat,
+    /// The sharer lowered the picture's quality (`slow`) or brought it
+    /// back, for the viewer's "slow network" note.
+    Quality {
+        /// Quality is lowered.
+        slow: bool,
+    },
 }
 
 /// The target's answer to a session request.

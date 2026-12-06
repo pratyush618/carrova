@@ -113,9 +113,14 @@ impl Live {
                         let reason = self.ending().map_or(reason, |(r, _)| r);
                         return self.tell(reason);
                     }
-                    Vec::new()
+                    sending.take_outbox()
                 }
-                None => self.answers(now, &mut next_feedback),
+                None => {
+                    if let Some(msg) = &heard {
+                        self.viewer_heard(msg);
+                    }
+                    self.answers(now, &mut next_feedback)
+                }
             };
             if out.is_empty() && last_sent.elapsed() >= HEARTBEAT {
                 out.push(ScreenMsg::Heartbeat);
@@ -139,6 +144,13 @@ impl Live {
             session: self.session,
         };
         Sending::start(&self.shared, &session, capture)
+    }
+
+    /// Take the sharer's news on the `Screen` lane (a viewer).
+    fn viewer_heard(&self, msg: &ScreenMsg) {
+        if let ScreenMsg::Quality { slow } = *msg {
+            self.emit(ScreenEvent::Quality { id: self.id, slow });
+        }
     }
 
     /// The viewer's answers due now: the front-end's, then each second a

@@ -235,6 +235,8 @@ pub(super) struct Sending {
     rtt_ms: u32,
     next_frame: Instant,
     next_tick: Instant,
+    /// Messages for the viewer on the `Screen` lane, oldest first.
+    outbox: Vec<ScreenMsg>,
 }
 
 /// The session a [`Sending`] serves.
@@ -281,6 +283,7 @@ impl Sending {
             rtt_ms: 0,
             next_frame: now,
             next_tick: now + SECOND,
+            outbox: Vec::new(),
         })
     }
 
@@ -357,13 +360,20 @@ impl Sending {
             self.target = target;
             self.capture.set_target(target);
         }
-        if self.rate.slow() != slow {
+        let now_slow = self.rate.slow();
+        if now_slow != slow {
             let event = ScreenEvent::Quality {
                 id: self.id,
-                slow: self.rate.slow(),
+                slow: now_slow,
             };
             self.shared.emit(Event::ScreenSession(event));
+            self.outbox.push(ScreenMsg::Quality { slow: now_slow });
         }
+    }
+
+    /// The messages due for the viewer, oldest first.
+    pub(super) fn take_outbox(&mut self) -> Vec<ScreenMsg> {
+        std::mem::take(&mut self.outbox)
     }
 
     /// Pull the newest frame and send it (its config first if changed).

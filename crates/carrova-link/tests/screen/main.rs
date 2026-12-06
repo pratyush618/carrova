@@ -44,6 +44,7 @@ fn every_msg() -> Vec<ScreenMsg> {
         },
         ScreenMsg::Leave { pos: (0, 540) },
         ScreenMsg::Heartbeat,
+        ScreenMsg::Quality { slow: true },
     ];
     all.extend(
         [

@@ -73,7 +73,7 @@ impl FrameSink for Recorder {
 /// Low views high's screen ("Always allow viewing": no ask); low's
 /// front-end is `sink`.
 struct Viewing {
-    _low: Device,
+    low: Device,
     high: Device,
     sl: Supervisor,
     _sh: Supervisor,
@@ -96,7 +96,7 @@ impl Viewing {
         let id = sl.view_screen(&high.id).unwrap();
         wait_screen(&low, "low views", is_live(Role::Viewer));
         Self {
-            _low: low,
+            low,
             high,
             sl,
             _sh: sh,
@@ -164,7 +164,7 @@ fn config_precedes_first_frame() {
         })
     );
     wait_screen(
-        &v._low,
+        &v.low,
         "the size",
         |e| matches!(e, ScreenEvent::Resized { id, size } if *id == v.id && *size == full),
     );
@@ -193,7 +193,7 @@ fn size_change_sends_new_config() {
         &seen[at..]
     );
     wait_screen(
-        &v._low,
+        &v.low,
         "the new size",
         |e| matches!(e, ScreenEvent::Resized { size, .. } if *size == rotated),
     );
@@ -210,6 +210,10 @@ fn stalled_viewer_holds_two_frames() {
     assert_eq!(v.sink.frames().len(), 2);
     // A full backlog lowers the quality.
     wait_screen(&v.high, "slow", |e| {
+        matches!(e, ScreenEvent::Quality { slow: true, .. })
+    });
+    // The viewer's banner ("Lower quality · slow network") hears it too.
+    wait_screen(&v.low, "viewer told slow", |e| {
         matches!(e, ScreenEvent::Quality { slow: true, .. })
     });
     let targets = v.high.platform.inner.capture_events();
@@ -281,7 +285,7 @@ fn unknown_frames_and_sessions() {
     v.done(1, FrameOutcome::Decoded { decode_ms: 1 });
 
     v.sl.stop_screen(v.id).unwrap();
-    wait_ended(&v._low);
+    wait_ended(&v.low);
     let late = v.sl.frame_done(v.id, 2, FrameOutcome::Failed);
     assert!(matches!(late, Err(CoreError::ScreenEnded)), "{late:?}");
 }
@@ -300,7 +304,7 @@ fn os_ended_capture_stops_session() {
     });
 
     assert_eq!(wait_ended(&v.high), StopReason::OsEnded);
-    assert_eq!(wait_ended(&v._low), StopReason::OsEnded);
+    assert_eq!(wait_ended(&v.low), StopReason::OsEnded);
 }
 
 #[test]
