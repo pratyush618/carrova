@@ -1,6 +1,7 @@
 //! Which screen events open or close which window, and the viewer labels.
 
 use carrova_core::ecosystem::ScreenSessionId;
+use carrova_crypto::identity::DeviceId;
 
 use super::{WindowChange, screen_event, viewer_label, viewer_session, window_change};
 
@@ -41,7 +42,11 @@ fn live_viewer_opens_its_window() {
 
 #[test]
 fn live_sharer_opens_the_share_bar_and_its_end_closes_it() {
-    assert_eq!(change(&live("sharer")), Some(WindowChange::OpenShareBar));
+    let device: DeviceId = DEVICE.parse().unwrap();
+    assert_eq!(
+        change(&live("sharer")),
+        Some(WindowChange::OpenShareBar(device))
+    );
     assert_eq!(change(&ended("sharer")), Some(WindowChange::CloseShareBar));
 }
 

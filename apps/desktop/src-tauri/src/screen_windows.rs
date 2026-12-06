@@ -3,10 +3,15 @@
 //! while this screen is seen. Opened from the link's `screen_session`
 //! events; the UI renders each (`windowOf` in `engine/hosts.ts`). Which
 //! window an event opens or closes is [`window_change`]; this only applies
-//! it. Never logs session ids.
+//! it, and keeps who sees this screen for the tray ([`Sharing`]). Never
+//! logs session ids.
 
-use carrova_core::ecosystem::{Role, ScreenEvent, ScreenSessionId};
+use std::sync::{Mutex, PoisonError};
+
+use carrova_core::ecosystem::{Role, ScreenEvent, ScreenSessionId, SupervisorHandle};
+use carrova_crypto::identity::DeviceId;
 use carrova_view::ipc::EVENT_CHANNEL;
+use carrova_view::screen::device_name;
 use tauri::{AppHandle, Listener, Manager, WebviewUrl, WebviewWindowBuilder, Window, WindowEvent};
 
 use crate::ops::screen;
@@ -31,8 +36,8 @@ const SHAREBAR_SIZE: (f64, f64) = (520.0, 64.0);
 pub enum WindowChange {
     /// Show session `id`'s picture in its own window.
     OpenViewer(ScreenSessionId),
-    /// This screen is seen: show the share bar.
-    OpenShareBar,
+    /// This screen is seen by `device`: show the share bar.
+    OpenShareBar(DeviceId),
     /// This screen is no longer seen: close the share bar.
     CloseShareBar,
 }
@@ -48,8 +53,10 @@ pub fn window_change(event: &ScreenEvent) -> Option<WindowChange> {
             ..
         } => Some(WindowChange::OpenViewer(id)),
         ScreenEvent::Live {
-            role: Role::Sharer, ..
-        } => Some(WindowChange::OpenShareBar),
+            device,
+            role: Role::Sharer,
+            ..
+        } => Some(WindowChange::OpenShareBar(device)),
         ScreenEvent::Ended {
             role: Role::Sharer, ..
         } => Some(WindowChange::CloseShareBar),
@@ -84,8 +91,29 @@ pub(crate) fn screen_event(payload: &str) -> Option<ScreenEvent> {
     serde_json::from_value(event["event"].take()).ok()
 }
 
-/// Follow the link's screen events and open or close their windows.
+/// The name of the device seeing this screen, while one does (the tray's
+/// live item).
+#[derive(Debug, Default)]
+pub struct Sharing(Mutex<Option<String>>);
+
+impl Sharing {
+    /// The viewing device's name, while this screen is seen.
+    pub fn peer(&self) -> Option<String> {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    fn set(&self, peer: Option<String>) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = peer;
+    }
+}
+
+/// Follow the link's screen events: open or close their windows, and
+/// refresh the tray's live item.
 pub fn start(app: &AppHandle) {
+    app.manage(Sharing::default());
     let handle = app.clone();
     app.listen_any(EVENT_CHANNEL, move |event| {
         let Some(change) = screen_event(event.payload())
@@ -94,8 +122,28 @@ pub fn start(app: &AppHandle) {
         else {
             return;
         };
-        tray::on_main(&handle, move |app| apply(app, change));
+        let sharing = match change {
+            WindowChange::OpenShareBar(device) => Some(Some(peer_name(&handle, &device))),
+            WindowChange::CloseShareBar => Some(None),
+            WindowChange::OpenViewer(_) => None,
+        };
+        if let (Some(peer), Some(state)) = (sharing, handle.try_state::<Sharing>()) {
+            state.set(peer);
+        }
+        tray::on_main(&handle, move |app| {
+            apply(app, change);
+            tray::refresh_shown_tray(app);
+        });
     });
+}
+
+/// `device`'s name here (off the main thread: it asks the supervisor).
+fn peer_name(app: &AppHandle, device: &DeviceId) -> String {
+    let peers = app
+        .try_state::<AppState>()
+        .and_then(|state| state.link.get()?.call(SupervisorHandle::status).ok())
+        .unwrap_or_default();
+    device_name(&peers, device)
 }
 
 /// The share bar stays while this screen is seen (the app closes it); a
@@ -125,7 +173,7 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
 fn apply(app: &AppHandle, change: WindowChange) {
     let built = match change {
         WindowChange::OpenViewer(id) => open_viewer(app, &viewer_label(id)),
-        WindowChange::OpenShareBar => open_sharebar(app),
+        WindowChange::OpenShareBar(_) => open_sharebar(app),
         WindowChange::CloseShareBar => {
             // `destroy`, as `close` is refused while sharing (above).
             app.get_webview_window(SHAREBAR_WINDOW)

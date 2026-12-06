@@ -65,6 +65,16 @@ pub async fn screen_stop(state: &AppState, id: ScreenSessionId) -> Result<(), Co
     with_link(state, move |link| link.stop_screen(id)).await
 }
 
+/// End every screen session and withdraw every request (the tray's Stop
+/// sharing).
+///
+/// # Errors
+///
+/// The supervisor is not ready or cannot be reached.
+pub async fn stop_all_screens(state: &AppState) -> Result<(), CommandError> {
+    with_link(state, SupervisorHandle::stop_all_screens).await
+}
+
 /// The live sessions at `now_ms` (Unix milliseconds): the share bar and
 /// the screens shown here.
 ///

@@ -122,8 +122,9 @@ pub fn everyone_until(state: &AppState) -> Option<u64> {
         .and_then(|visibility| visibility_view(visibility).until)
 }
 
-/// The tray at `now`; the nearby count and the call are the tray's own (it
-/// looks when it shows, and follows the call window).
+/// The tray at `now`; the nearby count, the call and the live share are
+/// the tray's own (it looks when it shows, and follows the call and screen
+/// windows).
 fn model_of(state: &AppState, settings: &Settings, now: u64) -> TrayModel {
     let visibility = load_visibility(state.platform.as_ref(), now)
         .inspect_err(|error| tracing::warn!(%error, "visibility unreadable"))
@@ -135,7 +136,6 @@ fn model_of(state: &AppState, settings: &Settings, now: u64) -> TrayModel {
         visible_to: visibility_view(visibility).choice,
         nearby_count: None,
         call: None,
-        // shortcut: the share bar's tray item comes with the bridge (5.2).
         live: None,
     }
 }
