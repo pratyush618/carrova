@@ -20,7 +20,8 @@
 use std::path::{Path, PathBuf};
 
 use carrova_core::ecosystem::{
-    CallView, ClipSettings, PhoneSettings, RingHere, ScreenSettings, SyncWindow, WhoCanAsk,
+    CallView, ClipSettings, FrameOutcome, PhoneSettings, RingHere, ScreenSettings, SyncWindow,
+    WhoCanAsk,
 };
 use carrova_core::lan::{Inventory, PlanSummary};
 use carrova_core::plan::SpaceNeed;
@@ -201,6 +202,7 @@ fn export_typescript_bindings() {
         EndedTitle::export_all,
         EndedWhy::export_all,
         ScreenSettings::export_all,
+        FrameOutcome::export_all,
         WhoCanAsk::export_all,
         // Desktop IPC contract.
         BridgeEvent::export_all,

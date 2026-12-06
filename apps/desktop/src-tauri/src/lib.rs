@@ -28,6 +28,8 @@
 //!   phone's call, and the last call shown.
 //! - [`ops::ecosystem`]: the link supervisor of linked devices, started
 //!   with the app; its events go out as engine events of the link session.
+//! - [`screen_frames`]: the frames of screens shown here, from the link
+//!   supervisor to each viewer's channel.
 //! - [`opened`]: links the app was opened with (a phone's share sheet,
 //!   quick-settings tile or notification action), queued for the UI.
 //! - `mobile` (phones only): one window, a process that outlives it, and
@@ -53,6 +55,7 @@ pub mod pairing;
 pub mod presence;
 pub mod recipes;
 pub mod registry;
+pub mod screen_frames;
 pub mod send_request;
 pub mod settings;
 pub mod state;
@@ -217,6 +220,9 @@ pub fn run() -> tauri::Result<()> {
             commands::screen::screen_stop,
             commands::screen::screen_sessions,
             commands::screen::screen_ended,
+            commands::screen::screen_attach,
+            commands::screen::screen_frame_done,
+            commands::screen::screen_set_decoders,
             commands::screen::screen_settings,
             commands::screen::set_screen_settings,
             commands::phone::phone_notes,

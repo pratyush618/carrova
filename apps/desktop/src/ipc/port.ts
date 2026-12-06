@@ -43,6 +43,7 @@ import type { ThreadsView } from '../bindings/ThreadsView';
 import type { CatalogEntry } from '../bindings/CatalogEntry';
 import type { Codec } from '../bindings/Codec';
 import type { EndedView } from '../bindings/EndedView';
+import type { FrameOutcome } from '../bindings/FrameOutcome';
 import type { ScreenRole } from '../bindings/ScreenRole';
 import type { ScreenSessionId } from '../bindings/ScreenSessionId';
 import type { ScreenSessionsView } from '../bindings/ScreenSessionsView';
@@ -94,16 +95,6 @@ import type { VisibilityView } from '../bindings/VisibilityView';
 
 /** Stops a subscription. */
 export type Unsubscribe = () => void;
-
-/**
- * What the viewer did with frame `seq`: each frame gets exactly one, so the sharer gets its
- * credit back (`carrova_core::ecosystem::FrameOutcome`).
- */
-// shortcut: hand-written until core's FrameOutcome is exported to `../bindings`; use that then (5.2).
-export type FrameOutcome =
-  | { kind: 'decoded'; decode_ms: number }
-  | { kind: 'failed' }
-  | { kind: 'discarded'; awaiting_key: boolean };
 
 export interface CarrovaPort {
   // --- Events -------------------------------------------------------------

@@ -8,10 +8,11 @@
 
 use carrova_core::CoreError;
 use carrova_core::ecosystem::{
-    Role, ScreenSessionId, ScreenSettings, Supervisor, SupervisorHandle,
+    FrameOutcome, Role, ScreenSessionId, ScreenSettings, Supervisor, SupervisorHandle,
 };
 use carrova_crypto::identity::DeviceId;
 use carrova_link::StopReason;
+use carrova_platform::Codec;
 use carrova_view::screen::{
     EndedView, ScreenSessionsView, device_name, ended_view, screen_sessions_view,
 };
@@ -100,6 +101,29 @@ pub async fn screen_ended(
         Ok(ended_view(&name, role, seconds, reason))
     })
     .await
+}
+
+/// The viewer is done with frame `seq` of session `id`.
+///
+/// # Errors
+///
+/// The session ended, or the supervisor cannot be reached.
+pub async fn screen_frame_done(
+    state: &AppState,
+    id: ScreenSessionId,
+    seq: u64,
+    outcome: FrameOutcome,
+) -> Result<(), CommandError> {
+    with_link(state, move |link| link.frame_done(id, seq, outcome)).await
+}
+
+/// The codecs the UI decodes, most preferred first.
+///
+/// # Errors
+///
+/// The supervisor is not ready or cannot be reached.
+pub async fn screen_set_decoders(state: &AppState, codecs: Vec<Codec>) -> Result<(), CommandError> {
+    with_link(state, move |link| link.set_decodable_codecs(codecs.clone())).await
 }
 
 /// The user's screen settings.

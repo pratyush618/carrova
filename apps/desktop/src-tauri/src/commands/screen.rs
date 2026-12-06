@@ -1,9 +1,11 @@
 //! Screen sharing commands.
 
-use carrova_core::ecosystem::{Role, ScreenSessionId, ScreenSettings};
+use carrova_core::ecosystem::{FrameOutcome, Role, ScreenSessionId, ScreenSettings};
 use carrova_crypto::identity::DeviceId;
 use carrova_link::StopReason;
+use carrova_platform::Codec;
 use carrova_view::screen::{EndedView, ScreenSessionsView};
+use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, State};
 
 use super::reply;
@@ -59,6 +61,32 @@ pub async fn screen_ended(
     reason: StopReason,
 ) -> Result<EndedView, CommandError> {
     ops::screen::screen_ended(&state, device, role, seconds, reason).await
+}
+
+/// `CarrovaPort.screenAttach`.
+#[tauri::command]
+pub fn screen_attach(id: ScreenSessionId, channel: Channel<InvokeResponseBody>) {
+    crate::screen_frames::screen_frames().attach(id, channel);
+}
+
+/// `CarrovaPort.screenFrameDone`.
+#[tauri::command]
+pub async fn screen_frame_done(
+    state: State<'_, AppState>,
+    id: ScreenSessionId,
+    seq: u64,
+    outcome: FrameOutcome,
+) -> Result<(), CommandError> {
+    ops::screen::screen_frame_done(&state, id, seq, outcome).await
+}
+
+/// `CarrovaPort.screenSetDecoders`.
+#[tauri::command]
+pub async fn screen_set_decoders(
+    state: State<'_, AppState>,
+    codecs: Vec<Codec>,
+) -> Result<(), CommandError> {
+    ops::screen::screen_set_decoders(&state, codecs).await
 }
 
 /// `CarrovaPort.screenSettings`.
