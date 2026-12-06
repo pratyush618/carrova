@@ -10,14 +10,20 @@ import './screen.css';
 export function ShareBar({
   bar,
   onStop,
+  ownWindow = false,
 }: {
   readonly bar: ShareBarView;
   readonly onStop: () => void;
+  /** In its own always-on-top window: the bar fills it instead of floating over a page. */
+  readonly ownWindow?: boolean;
 }) {
   const { t } = useTranslation();
   const name = { name: bar.peer_name };
   return (
-    <section className="s-sharebar" aria-label={t('screen.bar.viewing', name)}>
+    <section
+      className={ownWindow ? 's-sharebar s-sharebar--window' : 's-sharebar'}
+      aria-label={t('screen.bar.viewing', name)}
+    >
       <span className="s-sharebar__rec" aria-hidden="true" />
       <div className="s-sharebar__text">
         {/* Only the status is announced: the ticking timer outside it doesn't re-read the bar. */}

@@ -102,6 +102,7 @@ export function ShareBarWindowRoute() {
   if (sharing === null) return null;
   return (
     <ShareBar
+      ownWindow
       bar={sharing}
       onStop={() => {
         screen.stop(sharing.id);

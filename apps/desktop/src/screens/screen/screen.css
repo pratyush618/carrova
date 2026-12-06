@@ -64,6 +64,28 @@
   font-size: var(--t-sm);
 }
 
+/* Its own window is sized to the bar: fill it edge to edge, on one line each. */
+.s-sharebar--window {
+  inset: 0;
+  translate: none;
+  max-inline-size: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.s-sharebar--window .s-sharebar__text {
+  flex: 1;
+  min-inline-size: 0;
+  white-space: nowrap;
+}
+
+.s-sharebar--window .s-sharebar__text,
+.s-sharebar--window .s-sharebar__note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .s-sharebar__rec {
   flex: none;
   inline-size: 10px;
