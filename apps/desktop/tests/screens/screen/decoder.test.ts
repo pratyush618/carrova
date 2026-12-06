@@ -44,6 +44,9 @@ class FakeDecoder {
   state: CodecState = 'unconfigured';
   configs: VideoDecoderConfig[] = [];
   queue: EncodedVideoChunkInit[] = [];
+  get decodeQueueSize() {
+    return this.queue.length;
+  }
   constructor(private readonly init: VideoDecoderInit) {
     FakeDecoder.instances.push(this);
   }
@@ -247,6 +250,64 @@ describe('screen frame decoder', () => {
       [1, 'decoded'],
       [3, 'decoded'],
     ]);
+  });
+
+  it('stalled_decoder_is_reset_and_memory_bounded', () => {
+    const { decoder, reports, fake } = setup();
+    decoder.push(config('vp8'));
+    decoder.push(frame(1, true));
+    for (let seq = 2; seq <= 5; seq++) decoder.push(frame(seq));
+    const stalled = fake();
+    expect(stalled.decodeQueueSize).toBe(5);
+    decoder.push(frame(6));
+    expect(stalled.state).toBe('closed');
+    expect(stalled.decodeQueueSize).toBe(5);
+    expect(kinds(reports)).toEqual([
+      [1, 'discarded'],
+      [2, 'discarded'],
+      [3, 'discarded'],
+      [6, 'failed'],
+      [4, 'discarded'],
+      [5, 'discarded'],
+    ]);
+    decoder.push(frame(7));
+    decoder.push(frame(8, true));
+    const fresh = fake();
+    expect(fresh).not.toBe(stalled);
+    expect(fresh.decodeQueueSize).toBe(1);
+    fresh.emit();
+    expect(kinds(reports).slice(-2)).toEqual([
+      [7, 'discarded'],
+      [8, 'decoded'],
+    ]);
+    expect(reports).toHaveLength(8);
+  });
+
+  it('discards_while_waiting_flag_awaiting_key', () => {
+    const { decoder, reports, state, fake } = setup();
+    const outcome = (seq: number) => reports.find(([s]) => s === BigInt(seq))?.[1];
+    decoder.push(frame(1)); // no config yet: nothing a key frame would fix
+    decoder.push(config('vp8'));
+    decoder.push(frame(2)); // after (re)configure
+    decoder.push(frame(3, true));
+    decoder.push(frame(4));
+    decoder.push(frame(5));
+    decoder.push(frame(6)); // pending overflow: not a key wait
+    state.hidden = true;
+    decoder.push(frame(7)); // hidden: a key frame would not help yet
+    state.hidden = false;
+    decoder.push(frame(8)); // after hide
+    decoder.push(frame(9, true));
+    fake().fail(); // the oldest in flight (6) fails, the rest are dropped
+    decoder.push(frame(10)); // after failure
+    expect(outcome(1)).toEqual({ kind: 'discarded', awaitingKey: false });
+    expect(outcome(2)).toEqual({ kind: 'discarded', awaitingKey: true });
+    expect(outcome(3)).toEqual({ kind: 'discarded', awaitingKey: false });
+    expect(outcome(7)).toEqual({ kind: 'discarded', awaitingKey: false });
+    expect(outcome(8)).toEqual({ kind: 'discarded', awaitingKey: true });
+    expect(outcome(6)).toEqual({ kind: 'failed' });
+    expect(outcome(9)).toEqual({ kind: 'discarded', awaitingKey: false });
+    expect(outcome(10)).toEqual({ kind: 'discarded', awaitingKey: true });
   });
 
   it('decodable_codecs_filters_unsupported', async () => {

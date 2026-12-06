@@ -19,9 +19,15 @@ export type ScreenMessage =
   | { kind: 'frame'; key: boolean; seq: bigint; ptsUs: bigint; data: Uint8Array }
   | { kind: 'invalid' };
 
-/** What happened to one frame; every frame `seq` gets exactly one. */
+/**
+ * What happened to one frame; every frame `seq` gets exactly one. `awaitingKey` marks a
+ * frame dropped because decoding resumes only at a key frame (after a hide, a new config
+ * or a failure), so the caller can ask the sharer for one.
+ */
 export type DecodeOutcome =
-  { kind: 'decoded'; decodeMs: number } | { kind: 'failed' } | { kind: 'discarded' };
+  | { kind: 'decoded'; decodeMs: number }
+  | { kind: 'failed' }
+  | { kind: 'discarded'; awaitingKey: boolean };
 
 /** Injection points for tests; each defaults to the browser's own. */
 export interface DecoderDeps {
@@ -39,6 +45,11 @@ export interface ScreenDecoder {
 
 /** Frames allowed in the decoder before the oldest is reported `discarded`. */
 const MAX_PENDING = 2;
+
+/** Chunks queued inside the decoder beyond which it counts as stalled and is reset. */
+const MAX_DECODE_QUEUE = 4;
+
+const DISCARDED: DecodeOutcome = { kind: 'discarded', awaitingKey: false };
 
 /** Parses one message; anything malformed is `{ kind: 'invalid' }`, never a throw. */
 export function parseMessage(buf: ArrayBuffer): ScreenMessage {
@@ -106,8 +117,7 @@ export function createDecoder(
   const now = deps.now ?? (() => performance.now());
 
   // In decode order. `reported` entries still decode (later frames reference them) but
-  // their output is dropped. shortcut: a hung decoder keeps receiving frames, so its own
-  // queue is unbounded; add a decodeQueueSize cap + reset if S2 shows real hangs.
+  // their output is dropped.
   let inFlight: { seq: bigint; start: number; reported: boolean }[] = [];
   let config: VideoDecoderConfig | null = null;
   let decoder: VideoDecoder | null = null;
@@ -121,14 +131,18 @@ export function createDecoder(
     report(entry.seq, outcome);
   };
 
-  const fail = () => {
-    settle({ kind: 'failed' });
-    while (inFlight.some((e) => !e.reported)) settle({ kind: 'discarded' });
+  const teardown = () => {
+    while (inFlight.some((e) => !e.reported)) settle(DISCARDED);
     inFlight = [];
     if (decoder && decoder.state !== 'closed') decoder.close();
     // Rebuilt lazily at the next key frame, so a config that keeps failing can't loop.
     decoder = null;
     needKey = true;
+  };
+
+  const fail = () => {
+    settle({ kind: 'failed' });
+    teardown();
   };
 
   const open = (c: VideoDecoderConfig): VideoDecoder => {
@@ -156,11 +170,21 @@ export function createDecoder(
     // A skipped frame breaks the reference chain, so decoding resumes at a key frame.
     const hidden = isHidden();
     if (hidden) needKey = true;
-    if (hidden || !config || (needKey && !f.key)) {
-      report(f.seq, { kind: 'discarded' });
+    if (hidden || !config) {
+      report(f.seq, DISCARDED);
       return;
     }
-    if (inFlight.filter((e) => !e.reported).length >= MAX_PENDING) settle({ kind: 'discarded' });
+    if (needKey && !f.key) {
+      report(f.seq, { kind: 'discarded', awaitingKey: true });
+      return;
+    }
+    // A stalled decoder would otherwise queue every frame the sharer keeps sending.
+    if (decoder && decoder.decodeQueueSize > MAX_DECODE_QUEUE) {
+      report(f.seq, { kind: 'failed' });
+      teardown();
+      return;
+    }
+    if (inFlight.filter((e) => !e.reported).length >= MAX_PENDING) settle(DISCARDED);
     inFlight.push({ seq: f.seq, start: now(), reported: false });
     try {
       (decoder ?? open(config)).decode(
