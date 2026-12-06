@@ -39,6 +39,8 @@ zeroize = { workspace = true }
 # Self dev-dependency: integration tests see the internal modules.
 carrova-core = { path = ".", features = ["test-support"] }
 carrova-platform = { workspace = true, features = ["fake"] }
+# Redaction test: a failed screen session's report holds no secret.
+carrova-report = { workspace = true }
 serde_json = { workspace = true }
 tempfile = { workspace = true }
 wat = { workspace = true }

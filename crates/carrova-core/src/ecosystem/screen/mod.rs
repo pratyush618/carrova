@@ -11,6 +11,7 @@ mod request;
 mod serve;
 mod settings;
 mod table;
+mod token;
 
 use carrova_crypto::identity::DeviceId;
 use carrova_link::{PauseReason, StopReason};
@@ -25,6 +26,7 @@ pub use settings::{ScreenSettings, WhoCanAsk};
 pub(crate) use settings::{load, save};
 pub(crate) use table::Sessions;
 pub use table::{Role, ScreenSessionId, ScreenSessionView};
+pub(crate) use token::clear_unless as clear_token_unless;
 
 use super::supervisor::Shared;
 
@@ -87,17 +89,28 @@ pub(super) const DEFAULT_DECODERS: [Codec; 1] = [Codec::Vp8];
 const MAX_SIZE: Size = Size { w: 1920, h: 1080 };
 
 /// Start capturing this screen in `codec`, at most `max_size` (the OS may
-/// ask its user first).
+/// ask its user first, unless the saved portal token lets it skip that).
+/// A new token is kept while some device may always view this screen.
 fn start_capture(
     shared: &Shared,
     codec: Codec,
     max_size: Option<Size>,
 ) -> Result<Box<dyn ScreenCapture>, PlatformError> {
-    shared.platform().start_screen_capture(&CaptureRequest {
+    let platform = &**shared.platform();
+    let restore_token = token::load(platform);
+    let capture = platform.start_screen_capture(&CaptureRequest {
         max_size: max_size.unwrap_or(MAX_SIZE),
         codecs: vec![codec],
-        restore_token: None,
-    })
+        restore_token: restore_token.clone(),
+    })?;
+    if let Some(new) = capture.restore_token()
+        && Some(&new) != restore_token.as_ref()
+        && shared.screen_always()
+        && let Err(e) = token::save(platform, &new)
+    {
+        tracing::warn!(error = %e, "could not save the portal token");
+    }
+    Ok(capture)
 }
 
 /// What a failed capture start ends the session with.

@@ -167,6 +167,11 @@ impl Shared {
         *self.screen.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// Whether some device may always view this screen (`screen` on).
+    pub(super) fn screen_always(&self) -> bool {
+        (self.peers().iter()).any(|p| p.local.get(Feature::Screen) == FeatureState::On)
+    }
+
     pub(super) fn phone_settings(&self) -> PhoneSettings {
         *self.phone.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -821,6 +826,7 @@ impl Supervisor {
             )
         };
         mirror::cleared(&self.shared, *device, cleared);
+        screen::clear_token_unless(platform, self.shared.screen_always());
         if let Some(conn) = conn {
             features::push_policy(&self.shared, device, &conn);
         }

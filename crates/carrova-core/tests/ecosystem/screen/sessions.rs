@@ -184,7 +184,7 @@ fn screen_asks(d: &Device) -> Vec<(AskId, bool)> {
 }
 
 /// Wait for the `n`th screen ask on `d` and answer it.
-fn answer_ask(d: &Device, sup: &Supervisor, n: usize, answer: Answer) -> bool {
+pub(super) fn answer_ask(d: &Device, sup: &Supervisor, n: usize, answer: Answer) -> bool {
     wait_until("the screen ask", || screen_asks(d).len() >= n);
     let (ask, push) = screen_asks(d)[n - 1];
     sup.answer(ask, answer).unwrap();
@@ -193,7 +193,7 @@ fn answer_ask(d: &Device, sup: &Supervisor, n: usize, answer: Answer) -> bool {
 
 /// `request` on another thread while the target's user answers the
 /// `n`th ask with `answer`.
-fn asked<R: Send>(
+pub(super) fn asked<R: Send>(
     target: &Device,
     sup: &Supervisor,
     n: usize,

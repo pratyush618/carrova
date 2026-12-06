@@ -780,6 +780,7 @@ dependencies = [
  "carrova-platform",
  "carrova-plugin",
  "carrova-recipe",
+ "carrova-report",
  "carrova-transport",
  "ciborium",
  "data-encoding",
