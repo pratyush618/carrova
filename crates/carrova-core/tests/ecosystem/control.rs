@@ -487,6 +487,35 @@ fn shared_supervisor_attaches_again_when_its_host_exits() {
     assert_eq!(up, high.id);
 }
 
+/// Its event stream must not wait on the exited host's socket (no
+/// supervisor runs meanwhile, and every event is lost): it takes over.
+#[test]
+fn shared_supervisor_subscribes_at_once_when_its_host_exits() {
+    let (low, _high, _) = pair(&PolicyDoc::phone_defaults());
+    if !attachable(&low) {
+        return;
+    }
+    let host = attach_or_start(low.engine.clone()).unwrap();
+    let shared = SharedSupervisor::attach_with(
+        other_process(&low),
+        low.source.clone(),
+        fast(),
+        Arc::new(NoFrames),
+    )
+    .unwrap();
+    drop(host);
+
+    let started = std::time::Instant::now();
+    shared.call(SupervisorHandle::subscribe).unwrap();
+
+    assert!(started.elapsed() < std::time::Duration::from_secs(2));
+    assert!(
+        shared
+            .call(|h| Ok(matches!(h, SupervisorHandle::Local(_))))
+            .unwrap()
+    );
+}
+
 #[test]
 fn clip_settings_round_trip_through_a_client() {
     let (low, _high, _) = pair(&PolicyDoc::phone_defaults());
