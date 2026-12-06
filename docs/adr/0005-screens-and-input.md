@@ -1,9 +1,8 @@
 # ADR 0005: Screens and input over the link
 
-- Status: Proposed (awaiting user sign-off). Open questions 1–5 (builder
-  check, 2026-11-20) block sign-off. Phase 2's hardware exit gate is still
-  pending, so no Phase 3 code starts before it passes even once this is
-  signed.
+- Status: Accepted (user, 2026-12-06): every recommended answer below.
+  The user dropped the rule that Phase 3 code waits for Phase 2's
+  hardware exit gate; that checklist runs in parallel.
 - Date: 2026-11-20
 - Scope: Ecosystem Phase 3, "Gate 0"
   (`docs/superpowers/specs/2026-11-20-ecosystem-phase3-design.md`).
@@ -77,7 +76,7 @@ connection (§3).
 
 - All `version: 1`. Older peers refuse them `Unknown`; the connection
   stays up (`lane.rs:81-115`). No change to `LaneReply`; `LaneOpen`
-  changes only if open question 1 picks (a) (optional `session`, §3).
+  gains an optional `session` (§3).
 - Frame headers stay within `MAX_FRAME_LEN`; video payload bytes are raw
   after the header, like file chunks. A video frame is not hashed (TLS
   already authenticates every byte; a hash adds cost for nothing here).
@@ -86,7 +85,7 @@ connection (§3).
 
 ### 3. Session binding
 
-- *Pending open question 1 (recommended (a)):* `LaneOpen` gains an
+- *Decision 1:* `LaneOpen` gains an
   optional `#[serde(default)] session: Option<[u8; 16]>` and
   `LaneGate::admit` takes `(kind, session)`, because today the gate sees
   only the kind before anything is read (`lane.rs:76-79`, `133-157`).
@@ -94,7 +93,7 @@ connection (§3).
 - On approval the target draws 16 random bytes (`SessionId`, OS RNG via
   `getrandom`, already a `carrova-core` dependency; no new primitive) and
   returns it in `Answer::Accept`. The `Video` and `Input` lanes carry it
-  in `LaneOpen` (open question 1).
+  in `LaneOpen` (decision 1).
 - The side receiving such a lane admits it only if a session with that
   id is live, of the right kind, approved for control (for `Input`),
   **belongs to the same `Connection`**, and the opener holds that lane's
@@ -139,12 +138,12 @@ Limits and safety:
   The 500 ms `Heartbeat` there is the held-input keepalive, so a healthy
   session holding a key (no new input events) keeps it held.
 - Every session, control included, ends with its connection (§1, §3).
-  Control and touchpad never come back without a new yes. *Pending open
-  question 4 (recommended):* no approval is carried to a new connection.
+  Control and touchpad never come back without a new yes. *Decision 4:*
+  no approval is carried to a new connection.
   Every keyboard-and-mouse session needs a fresh yes on the target too;
   only "Always allow viewing" starts a view-only session without an ask
   (indicator again), as it does on first connect.
-- *Pending open question 3 (recommended):* input only while the target is
+- *Decision 3:* input only while the target is
   unlocked, always; the mockup toggle "Only when the other computer is
   unlocked" is dropped.
 - Forget, `input` → `off`, "Allow control requests" off, or logout end
@@ -164,9 +163,8 @@ Limits and safety:
   setting never blocks starting a session; `Supervisor::live()`
   (`crates/carrova-core/src/ecosystem/supervisor.rs:191-207`) checks the
   target's value for `screen`/`input` instead of `allowed(local, remote)`.
-  Which viewer setting admits a push is open question 2 (recommended: the
-  viewer's per-device `screen` not `off`, read as "screen sharing with
-  this device").
+  A push is admitted only when the viewer's per-device `screen` is not
+  `off`, read as "screen sharing with this device" (decision 2).
 - The sharer pauses frames while locked (`Paused { Locked }`) and on
   resume needs no new ask.
 - The indicator is always on (spec "Indicator"); on GNOME Wayland the
@@ -181,7 +179,7 @@ Limits and safety:
 - The sender of a `Video` lane keeps at most two encoded frames unacked
   (drop-to-latest at capture; every encoded frame is sent, so the
   reference chain stays whole). Two in flight keep 30 fps while RTT +
-  decode + ack stays under about 66 ms. *Pending open question 5 (recommended (b)):* the
+  decode + ack stays under about 66 ms. *Decision 5:* the
   viewer acks each frame `seq` on the `Screen` lane, because `Stream` has
   no split (`crates/carrova-transport/src/stream.rs:23-88`) and the 4 MiB
   per-stream window (`tuning.rs:28`) holds about 8 s of video, so write
@@ -276,39 +274,28 @@ hashes, typed text, key or HID codes, pointer positions, gesture paths,
 window titles, session ids, the portal restore token. Allowed: codec,
 size, bitrate, fps, counts, durations, end reason.
 
-## Open questions for the user
+## Decisions (user, 2026-12-06)
 
-Builder check (2026-11-20), blocking sign-off; full text and options in
-the spec's open questions 1–5:
+The user accepted every recommendation (full text in the spec's
+"Decisions" section):
 
-1. **Session id at the lane gate**: (a) optional `session` on `LaneOpen`,
-   (b) gate reads one more frame, (c) accept then check and close.
-   *Recommend (a).*
-2. **Push-share gate**: viewer's per-device `screen` not `off` ("screen
-   sharing with this device"), push always asks. *Recommend this.*
-3. **Locked target**: input only while unlocked, always; drop the mockup
-   toggle. *Recommend this.*
+1. **Session id at the lane gate**: optional `session` on `LaneOpen`.
+2. **Push-share gate**: viewer's per-device `screen` not `off`; a push
+   always asks.
+3. **Locked target**: input only while unlocked, always; the mockup
+   toggle is dropped.
 4. **Reconnect**: sessions end with their connection; nothing carries
-   over, so every keyboard-and-mouse (and control, touchpad) session
-   needs a fresh yes. A 30 s view-only grace would conflict with the
-   anti-goal "no screen seen without a fresh yes" unless "Always allow
-   viewing" is on, which already skips the ask. *Recommend this.*
-5. **Transport scope**: frame acks on the `Screen` lane instead of
-   `Stream::split` + backlog signal or a smaller `Video` window.
-   *Recommend acks: no transport change beyond `set_priority`.*
-
-Original:
-
+   over. Only "Always allow viewing" resumes view-only without an ask.
+5. **Transport scope**: frame acks on the `Screen` lane; the only
+   transport change is `set_priority`.
 6. **No crypto or handshake change**: screens and input ride the link's
-   TLS 1.3 with no extra keys. Agree?
-7. **Keyboard-and-mouse approval survives a reconnect**: superseded by
-   question 4 (no carried approval).
-8. **Directional gate** for `screen`/`input` (only the target's setting
-   counts). Agree?
-9. **Stream priority** (`Input` > `Screen` > `Video` > files) as the only
-   transport change; datagrams deferred. Agree?
+   TLS 1.3 with no extra keys.
+7. Superseded by 4.
+8. **Directional gate** for `screen`/`input`: only the target's setting
+   counts.
+9. **Stream priority** `Input` > `Screen` > `Video` > files; datagrams
+   deferred (new ADR if needed).
 10. **Android accessibility service** with gestures and the input-method
-   flag, inert outside sessions; APK-only distribution (Play review of
-   accessibility use is a later decision). Agree?
-11. **Never ship an H.264 encoder**; VP8 baseline, H.264 from OS encoders
-   only. Agree?
+    flag, inert outside sessions; APK-only distribution.
+11. **Never ship an H.264 encoder**: VP8 baseline, H.264 from OS encoders
+    only.
