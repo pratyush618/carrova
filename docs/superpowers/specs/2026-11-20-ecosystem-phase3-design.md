@@ -1,6 +1,6 @@
 # Ecosystem Phase 3: screens and input
 
-Date: 2026-11-20. Status: proposed (awaiting user sign-off, with ADR 0005).
+Date: 2026-11-20. Status: approved by the user 2026-12-06 (all recommended answers; ADR 0005 accepted).
 Parent design (decisions, approaches, roadmap):
 `docs/superpowers/specs/2026-11-15-ecosystem-design.md`. Builds on Phase 1
 (`2026-11-15-ecosystem-phase1-design.md`) and Phase 2
@@ -160,11 +160,10 @@ locked, and ends cleanly.
 
 ## Gate 0 (before any Phase 3 code)
 
-1. **Phase 2 exit gate passed** (CLAUDE.md "stay in the current phase").
-   Still pending (user's real-hardware checklist, 2026-11-20): the plan
-   can be written, but no Phase 3 code starts until it passes.
-2. **ADR 0005 signed off** by the user.
-3. **Open questions below answered**; answers recorded here.
+1. ~~Phase 2 exit gate passed~~: dropped by the user 2026-12-06; Phase 3
+   starts now and the Phase 2 hardware checklist runs in parallel.
+2. **ADR 0005 signed off**: done, 2026-12-06.
+3. **Open questions answered**: done, 2026-12-06 (see "Decisions").
 4. **Spikes** (results written into "Spike results" before the sub-phase
    that needs them):
    - S1 (3a) Ubuntu 24.04 GNOME Wayland: ScreenCast portal + PipeWire into
@@ -323,8 +322,8 @@ anything else malformed ends the session.
   So only the **target's own** `screen`/`input` gates and decides ask vs
   auto; the initiator's value is shown read-only ("Never on Pixel 8") and
   greys the action out. Push shares ask the viewer every time ("Desktop PC
-  asks its user before it shows"); which viewer setting admits a push is
-  open question 2.
+  asks its user before it shows"); a push is admitted only when the
+  viewer's per-device `screen` is not `off` (decision 2).
 - *Builder call (main thread), user may revisit:* for `screen` and
   `input` only the **target's** value counts; the initiator's own setting
   never blocks starting a session. The UI greys the action using the
@@ -453,8 +452,8 @@ idle → requested → (target asks | auto-allowed by screen=on) → OS prompt
   AT-SPI focused role `password text` best effort, Windows UI Automation
   `IsPassword` later); this computer is locked; the target is locked
   (always, per ADR 0005 §4; the mockup toggle "Only when the other
-  computer is unlocked", `gui-ecosystem-desktop.html:1727`, is open
-  question 3, recommended dropped); the target refused or is gone.
+  computer is unlocked", `gui-ecosystem-desktop.html:1727`, is dropped,
+  decision 3); the target refused or is gone.
 - **Peer gone**: link lost, lane dropped, a sent `Input` batch without
   its `InputAck` for 2 s (only unanswered batches count, so an idle
   source waits on nothing), or no message at all on the `Screen` lane for
@@ -668,7 +667,10 @@ computer + Android 13+ phone):
 | H.264 patents | Never ship an encoder; OS/device encoders only |
 | Lock state `Unknown` on some desktops | Counts as locked: no sharing there (fail closed), said plainly in the share dialog |
 
-## Open questions for the user (each with my recommendation)
+## Decisions (user, 2026-12-06)
+
+The user accepted every recommendation below as written (the *Recommend*
+text in each item is the decision). Items 9 and 10 stay superseded by 4.
 
 Questions 1–5 came from the builder check (2026-11-20) and block ADR
 0005's sign-off; answer them first.
