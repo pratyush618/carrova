@@ -32,7 +32,12 @@ runs:
     - name: Install Tauri system libraries
       if: inputs.tauri-deps == 'true' && runner.os == 'Linux'
       shell: bash
-      run: just setup-ubuntu
+      # The image ships several LLVMs and clang-sys loads the newest; libvpx's
+      # bindgen 0.68 emits fieldless structs with libclang 22. Use the distro default.
+      run: |
+        just setup-ubuntu
+        v=$(dpkg-query -W -f='${Depends}' libclang-dev | grep -o 'libclang-[0-9]*-dev' | head -1 | tr -dc 0-9)
+        echo "LIBCLANG_PATH=/usr/lib/llvm-$v/lib" >> "$GITHUB_ENV"
 
     - name: Install Rust toolchain
       if: inputs.rust == 'true'
