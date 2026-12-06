@@ -65,7 +65,11 @@ describe('where a transfer stopped', () => {
 describe('catalogue filter', () => {
   it('filters by tier and by name', () => {
     const entries = catalogAll.groups.flatMap((g) => g.shown);
-    expect(visibleEntries(entries, 'community', '').map((e) => e.id)).toEqual(['nvim', 'idea']);
-    expect(visibleEntries(entries, 'all', 'vs').map((e) => e.id)).toEqual(['vscode']);
+    expect(visibleEntries(entries, 'community', '').map((e) => e.id)).toEqual([
+      'nvim',
+      'idea',
+      'vscodium',
+    ]);
+    expect(visibleEntries(entries, 'all', 'vs').map((e) => e.id)).toEqual(['vscode', 'vscodium']);
   });
 });

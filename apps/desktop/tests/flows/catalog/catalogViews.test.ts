@@ -28,6 +28,16 @@ const entries: EngineCatalogEntry[] = [
   })),
 ];
 
+const editor = (id: string): EngineCatalogEntry => ({
+  id,
+  name: `Editor ${id}`,
+  category: 'editors',
+  description: '',
+  tier: 'verified',
+  detected: false,
+  items: [{ id: 'x', label: 'Settings', default: false, sensitive: false, unmovable: false }],
+});
+
 const base = { filter: 'all', query: '', selected: null, expanded: [] } as const;
 
 const status = (kind: 'installed' | 'dev_dir'): RecipesStatus => ({
@@ -48,26 +58,40 @@ describe('catalogue views', () => {
     expect(catalogModel(entries, status('dev_dir'), base, now).bundle.updated).toBeNull();
   });
 
-  it('groups by category, five rows each, with the whole category counted', () => {
-    const [ssh, editors] = catalogModel(entries, null, base, new Date()).groups;
-    expect(ssh).toMatchObject({ category: 'dev-tools', total: 1 });
-    expect(editors?.total).toBe(6);
-    expect(editors?.shown.map((e) => e.id)).toEqual(['a', 'b', 'c', 'd', 'e']);
+  it('lists apps found here first, then the others by category, eight cards each', () => {
+    const many = [...entries, ...['g', 'h', 'i'].map(editor)];
+    const [found, editors] = catalogModel(many, null, base, new Date()).groups;
+    expect(found).toMatchObject({ category: null, total: 6 });
+    expect(found?.shown.map((e) => e.id)).toEqual(['ssh', 'b', 'c', 'd', 'e', 'f']);
+    expect(editors?.category).toBe('editors');
+    expect(editors?.total).toBe(4);
+    expect(editors?.shown.map((e) => e.id)).toEqual(['a', 'g', 'h', 'i']);
     expect(editors?.shown[0]?.here).toBe(false);
   });
 
-  it('shows every row of an expanded category, and of any search', () => {
+  it('counts what moves and what is sensitive on each card', () => {
+    const [found] = catalogModel(entries, null, base, new Date()).groups;
+    expect(found?.shown[0]).toMatchObject({
+      id: 'ssh',
+      description: 'Keys and config',
+      moves: 2,
+      sensitive: 1,
+    });
+  });
+
+  it('shows every card of an expanded category, and of any search', () => {
     const now = new Date();
-    const open = catalogModel(entries, null, { ...base, expanded: ['editors'] }, now);
-    expect(open.groups[1]?.shown).toHaveLength(6);
-    const found = catalogModel(entries, null, { ...base, query: 'editor' }, now);
-    expect(found.groups).toHaveLength(1);
-    expect(found.groups[0]?.shown).toHaveLength(6);
+    const many = Array.from({ length: 10 }, (_, n) => editor(`x${String(n)}`));
+    expect(catalogModel(many, null, base, now).groups[0]?.shown).toHaveLength(8);
+    const open = catalogModel(many, null, { ...base, expanded: ['editors'] }, now);
+    expect(open.groups[0]?.shown).toHaveLength(10);
+    const found = catalogModel(many, null, { ...base, query: 'editor' }, now);
+    expect(found.groups[0]?.shown).toHaveLength(10);
   });
 
   it('filters by tier before counting', () => {
     const model = catalogModel(entries, null, { ...base, filter: 'community' }, new Date());
-    expect(model.groups.map((g) => [g.category, g.total])).toEqual([['editors', 1]]);
+    expect(model.groups.map((g) => [g.category, g.total])).toEqual([[null, 1]]);
   });
 
   it('splits the selected app into what moves and what is left out', () => {

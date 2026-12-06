@@ -11,13 +11,13 @@ import {
   type SegmentOption,
 } from '../../ui';
 import { AppDetail } from './AppDetail';
-import { AppRow } from './AppRow';
+import { AppCard } from './AppCard';
 import type { CatalogIntents, CatalogModel, TierFilter } from './model';
 import './apps.css';
 
 const FILTERS: readonly TierFilter[] = ['all', 'verified', 'community'];
 
-/** The catalogue: apps by category on the left, the selected app's recipe beside them. */
+/** The catalogue: apps found here, then the rest by category, as cards; the selected app's recipe beside them. */
 export function AppsScreen({
   model,
   on,
@@ -74,15 +74,15 @@ export function AppsScreen({
           ) : (
             <ul className="s-apps__groups" aria-label={t('apps.list')}>
               {model.groups.map((group) => (
-                <li key={group.category}>
+                <li key={group.category ?? ''}>
                   <section className="s-cat">
                     <h2 className="s-cat__head">
-                      {categoryName(group.category, t)}
+                      {group.category === null ? t('apps.found') : categoryName(group.category, t)}
                       <span>{group.total}</span>
                     </h2>
-                    <ul>
+                    <ul className="s-cat__cards">
                       {group.shown.map((entry) => (
-                        <AppRow
+                        <AppCard
                           key={entry.id}
                           entry={entry}
                           query={model.query}
@@ -93,12 +93,12 @@ export function AppsScreen({
                         />
                       ))}
                     </ul>
-                    {group.shown.length < group.total && (
+                    {group.category !== null && group.shown.length < group.total && (
                       <button
                         type="button"
                         className="s-cat__more"
                         onClick={() => {
-                          on.onShowAll(group.category);
+                          if (group.category !== null) on.onShowAll(group.category);
                         }}
                       >
                         {t('apps.showAll')}
