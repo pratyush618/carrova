@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use carrova_core::ecosystem::{ScreenSettings, WhoCanAsk};
 use carrova_link::{FeatureState, PolicyDoc};
-use carrova_platform::Platform;
+use carrova_platform::{PermissionModel, Platform};
 
 use crate::supervisor::device::{Device, fast, pair};
 
@@ -52,5 +52,8 @@ fn settings_file_is_0600() {
     let sl = low.start(fast());
     sl.set_screen_settings(ScreenSettings::default()).unwrap();
     let mode = low.platform.metadata(&settings_file(&low)).unwrap().mode;
-    assert_eq!(mode, Some(0o600));
+    // Only Unix has modes; elsewhere the file carries none to check.
+    if low.platform.permission_model() == PermissionModel::Unix {
+        assert_eq!(mode, Some(0o600));
+    }
 }
