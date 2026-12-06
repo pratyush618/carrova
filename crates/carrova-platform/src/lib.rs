@@ -23,6 +23,7 @@ pub mod path;
 pub mod phone;
 mod platform;
 mod root;
+mod screen;
 #[cfg(any(test, target_os = "linux", target_os = "macos", target_os = "windows"))]
 mod tool;
 mod types;
@@ -60,6 +61,7 @@ pub use lock::{FileLock, MulticastGuard};
 pub use os::{OsKind, PermissionModel, UnknownOsKind};
 pub use platform::Platform;
 pub use root::SemanticRoot;
+pub use screen::{CaptureTarget, Codec, EncodedFrame, Size, VideoConfig};
 pub use types::{
     Allocation, DirEntry, DiskInfo, FileKind, FileManagerStatus, FileMeta, FsId, LanInterface,
     LinkNotice, ProcessInfo, ScreenLock, SnapshotCapability, SocketBuffers,

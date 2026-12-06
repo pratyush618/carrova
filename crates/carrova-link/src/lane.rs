@@ -100,17 +100,17 @@ pub trait LaneGate {
     fn admit(&self, kind: LaneKind, session: Option<SessionId>) -> Result<(), RefuseReason>;
 }
 
-/// A field of a peer that may be newer: `None` when it is not the type this
-/// version knows, so the lane can still be refused with a reply.
+/// A value from a peer that may be newer: `None` when it is not the type
+/// this version knows, so it can be refused or skipped instead of failing.
 #[derive(Deserialize)]
 #[serde(untagged)]
-enum Lenient<T> {
+pub(crate) enum Lenient<T> {
     Known(T),
     Other(IgnoredAny),
 }
 
 impl<T> Lenient<T> {
-    fn known(self) -> Option<T> {
+    pub(crate) fn known(self) -> Option<T> {
         match self {
             Self::Known(v) => Some(v),
             Self::Other(_) => None,

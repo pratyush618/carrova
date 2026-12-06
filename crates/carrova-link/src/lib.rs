@@ -13,6 +13,8 @@ mod ping;
 mod policy;
 mod reply;
 mod ring;
+mod screen;
+mod video;
 
 pub use calls::{
     CallCommand, CallIncoming, CallReply, HISTORY_PAGE, MAX_CONTACTS, call_command, recv_calls,
@@ -48,3 +50,10 @@ pub use policy::{
 };
 pub use reply::{Pending, Responder, request, serve};
 pub use ring::{RING_SECONDS, RingMsg, recv_ring, send_ring};
+pub use screen::{
+    PauseReason, ScreenAnswer, ScreenMsg, SessionKind, StopReason, pick_codec, recv_screen,
+    send_screen,
+};
+pub use video::{
+    Credits, FrameHeader, MAX_VIDEO_FRAME, VideoItem, recv_video, send_config, send_frame,
+};
