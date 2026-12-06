@@ -26,12 +26,16 @@ export function ShareBar({
     >
       <span className="s-sharebar__rec" aria-hidden="true" />
       <div className="s-sharebar__text">
-        {/* Only the status is announced: the ticking timer outside it doesn't re-read the bar. */}
-        <span role="status">
-          <b>{t('screen.bar.viewing', name)}</b>
-          {bar.paused && ` · ${t('screen.bar.paused')}`}
-        </span>
-        {!bar.paused && <span className="s-sharebar__timer"> · {bar.elapsed}</span>}
+        <div className="s-sharebar__line">
+          {/* Only the status is announced: the ticking timer outside it doesn't re-read the bar. */}
+          <span role="status">
+            <b>{t('screen.bar.viewing', name)}</b>
+            {bar.paused && (
+              <span className="s-sharebar__state">{` · ${t('screen.bar.paused')}`}</span>
+            )}
+          </span>
+          {!bar.paused && <span className="s-sharebar__timer"> · {bar.elapsed}</span>}
+        </div>
         <span className="s-sharebar__note">{t(`screen.bar.note.${bar.note}`, name)}</span>
       </div>
       <Button size="sm" kind="danger" onClick={onStop}>

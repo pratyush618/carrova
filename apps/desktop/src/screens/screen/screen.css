@@ -80,10 +80,28 @@
   white-space: nowrap;
 }
 
-.s-sharebar--window .s-sharebar__text,
+.s-sharebar--window .s-sharebar__text {
+  overflow: hidden;
+}
+
+/* A long name is cut; the paused state or timer after it always shows. */
+.s-sharebar--window .s-sharebar__line,
+.s-sharebar--window .s-sharebar__line [role='status'] {
+  display: flex;
+  min-inline-size: 0;
+}
+
+.s-sharebar--window .s-sharebar__line b,
 .s-sharebar--window .s-sharebar__note {
+  min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.s-sharebar--window .s-sharebar__state,
+.s-sharebar--window .s-sharebar__timer {
+  flex: none;
+  white-space: pre;
 }
 
 .s-sharebar__rec {

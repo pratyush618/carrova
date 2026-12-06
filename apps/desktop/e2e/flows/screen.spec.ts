@@ -42,6 +42,14 @@ test('view a phone screen, share this one, then stop each (fake port)', async ({
   await expect(bar.getByText(/\d\d:\d\d/)).toBeVisible();
   await expectAccessible(page, 'share bar');
   await page.screenshot({ path: 'test-results/screen-sharebar.png' });
+  // In its own narrow window a long name is cut, never the timer after it.
+  await bar.evaluate((el) => {
+    el.classList.add('s-sharebar--window');
+    el.style.inlineSize = '260px';
+  });
+  const text = await bar.locator('.s-sharebar__text').boundingBox();
+  const timer = await bar.locator('.s-sharebar__timer').boundingBox();
+  expect(timer && text && timer.x + timer.width <= text.x + text.width + 1).toBe(true);
   await bar.getByRole('button', { name: 'Stop' }).click();
   await expect(bar).toHaveCount(0);
   await expect(page.getByText('Pixel 8 stopped viewing this screen')).toBeVisible();
