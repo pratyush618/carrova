@@ -82,6 +82,10 @@ pub enum ControlRequest {
     SetScreenSettings(ScreenSettings),
     /// [`crate::ecosystem::Supervisor::remind`].
     Remind(DeviceId, Feature),
+    /// [`crate::ecosystem::Supervisor::view_screen`].
+    ScreenView(DeviceId),
+    /// [`crate::ecosystem::Supervisor::share_screen`].
+    ScreenShare(DeviceId),
     /// [`crate::ecosystem::Supervisor::stop_screen`].
     ScreenStop(ScreenSessionId),
     /// [`crate::ecosystem::Supervisor::stop_all_screens`].
@@ -118,6 +122,8 @@ impl std::fmt::Debug for ControlRequest {
             Self::ScreenSettings => f.write_str("ScreenSettings"),
             Self::SetScreenSettings(s) => f.debug_tuple("SetScreenSettings").field(s).finish(),
             Self::Remind(d, feature) => f.debug_tuple("Remind").field(d).field(feature).finish(),
+            Self::ScreenView(d) => f.debug_tuple("ScreenView").field(d).finish(),
+            Self::ScreenShare(d) => f.debug_tuple("ScreenShare").field(d).finish(),
             Self::ScreenStop(id) => f.debug_tuple("ScreenStop").field(id).finish(),
             Self::ScreenStopAll => f.write_str("ScreenStopAll"),
             Self::ScreenSessions => f.write_str("ScreenSessions"),
@@ -177,6 +183,9 @@ pub enum ControlResponse {
     Reminded(bool),
     /// To [`ControlRequest::ScreenSessions`].
     ScreenSessions(Vec<ScreenSessionView>),
+    /// To [`ControlRequest::ScreenView`] and [`ControlRequest::ScreenShare`]:
+    /// the session's handle.
+    ScreenSession(ScreenSessionId),
     /// The request succeeded.
     Done,
     /// The request failed; the error's message.

@@ -344,6 +344,31 @@ impl SupervisorHandle {
         }
     }
 
+    /// [`Supervisor::view_screen`]: blocks until the device answers.
+    ///
+    /// # Errors
+    ///
+    /// As [`Supervisor::view_screen`], or the control socket failed.
+    pub fn view_screen(&self, device: &DeviceId) -> Result<ScreenSessionId> {
+        self.session(ControlRequest::ScreenView(*device))
+    }
+
+    /// [`Supervisor::share_screen`]: blocks until the device answers.
+    ///
+    /// # Errors
+    ///
+    /// As [`Supervisor::share_screen`], or the control socket failed.
+    pub fn share_screen(&self, device: &DeviceId) -> Result<ScreenSessionId> {
+        self.session(ControlRequest::ScreenShare(*device))
+    }
+
+    fn session(&self, request: ControlRequest) -> Result<ScreenSessionId> {
+        match self.send(request)? {
+            ControlResponse::ScreenSession(id) => Ok(id),
+            _ => Err(ControlError::Unexpected.into()),
+        }
+    }
+
     /// [`Supervisor::stop_screen`].
     ///
     /// # Errors

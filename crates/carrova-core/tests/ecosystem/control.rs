@@ -685,6 +685,8 @@ fn control_wire_roundtrip_screen() {
         paused: false,
     };
     for request in [
+        ControlRequest::ScreenView(device),
+        ControlRequest::ScreenShare(device),
         ControlRequest::ScreenStop(id),
         ControlRequest::ScreenStopAll,
         ControlRequest::ScreenSessions,
@@ -695,8 +697,12 @@ fn control_wire_roundtrip_screen() {
     ] {
         assert_eq!(cbor(&request), request);
     }
-    let response = ControlResponse::ScreenSessions(vec![view]);
-    assert_eq!(cbor(&response), response);
+    for response in [
+        ControlResponse::ScreenSessions(vec![view]),
+        ControlResponse::ScreenSession(id),
+    ] {
+        assert_eq!(cbor(&response), response);
+    }
     let events = [
         ScreenEvent::Requested {
             id,

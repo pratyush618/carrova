@@ -194,6 +194,8 @@ impl Served {
             }
             ControlRequest::SetScreenSettings(s) => sup.set_screen_settings(s).map(done)?,
             ControlRequest::Remind(d, f) => ControlResponse::Reminded(sup.remind(&d, f)?),
+            ControlRequest::ScreenView(d) => ControlResponse::ScreenSession(sup.view_screen(&d)?),
+            ControlRequest::ScreenShare(d) => ControlResponse::ScreenSession(sup.share_screen(&d)?),
             ControlRequest::ScreenStop(id) => sup.stop_screen(id).map(done)?,
             ControlRequest::ScreenStopAll => {
                 sup.stop_all_screens();
