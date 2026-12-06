@@ -13,6 +13,7 @@ export const ecosystem = {
     notifications: { title: 'Phone notifications', body: 'Show and reply here.' },
     messages: { title: 'Messages', body: 'Read and send texts from this computer.' },
     calls: { title: 'Calls', body: 'Ring and answer here.' },
+    screen: { title: 'Screen sharing', body: '{{name}} can ask to see this screen.' },
   },
   groups: { quiet: 'Works quietly', ask: 'Asks you each time' },
   askFoot: 'Asks happen on the device being shared, never on the one asking.',

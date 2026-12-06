@@ -25,8 +25,15 @@ export interface DesktopHost {
   readonly showNotePopup?: (query: string) => Promise<void>;
   /** A system notification saying only `title` (it stays in the OS history: never phone content). */
   readonly notify?: (title: string) => Promise<void>;
-  /** Which window this is: the app (`main`, the default) or a phone's call. */
-  readonly window?: 'main' | 'call';
+  /**
+   * Which window this is: the app (`main`, the default), a phone's call, the
+   * share bar, or the viewer of screen session {@link DesktopHost.screenSession}.
+   */
+  readonly window?: 'main' | 'call' | 'sharebar' | 'viewer';
+  /** The screen session a viewer window shows. */
+  readonly screenSession?: number;
+  /** The app opens the share bar and each viewer in windows of their own (else the main window shows them). */
+  readonly screenWindows?: boolean;
   /** Close this window (the call window, once the call is over). */
   readonly closeWindow?: () => Promise<void>;
 }

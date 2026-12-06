@@ -41,3 +41,10 @@
   padding-inline-start: var(--sp-3);
   font-size: var(--t-sm);
 }
+
+/* Why View and Share screen are greyed out, beside them. */
+.s-device__why {
+  align-self: center;
+  font-size: var(--t-sm);
+  color: var(--text-muted);
+}

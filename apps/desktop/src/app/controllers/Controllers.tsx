@@ -10,6 +10,7 @@ import { useDevices, type DevicesController } from '../../flows/nearby/useDevice
 import { useHistory, type HistoryController } from '../../flows/history/useHistory';
 import { useReceiveFlow, type ReceiveController } from '../../flows/receive/useReceiveFlow';
 import { useMoveRequests, type MoveRequestsController } from '../../flows/request/useMoveRequests';
+import { useScreen, type ScreenController } from '../../flows/screen/useScreen';
 import { useSendFlow, type SendController } from '../../flows/send/useSendFlow';
 import { useAppUpdate, type AppUpdateController } from '../../flows/settings/useAppUpdate';
 import { useErrorReport, type ErrorReportController } from '../../flows/settings/useErrorReport';
@@ -31,6 +32,7 @@ export interface Controllers {
   readonly update: AppUpdateController;
   readonly report: ErrorReportController;
   readonly undo: UndoController;
+  readonly screen: ScreenController;
 }
 
 /** Until Settings load: the engine's own suggestions. */
@@ -60,6 +62,8 @@ export function ControllersProvider({ children }: { readonly children: ReactNode
   const catalog = useCatalog(port);
   const report = useErrorReport(port, host, settings.reloadReports);
   const undo = useUndo(port, history.reload);
+  // The app's own window tells the engine once which codecs this viewer decodes.
+  const screen = useScreen(port, true);
   const value = useMemo(
     () => ({
       send,
@@ -75,6 +79,7 @@ export function ControllersProvider({ children }: { readonly children: ReactNode
       update,
       report,
       undo,
+      screen,
     }),
     [
       send,
@@ -90,6 +95,7 @@ export function ControllersProvider({ children }: { readonly children: ReactNode
       update,
       report,
       undo,
+      screen,
     ],
   );
   return <ControllersContext value={value}>{children}</ControllersContext>;

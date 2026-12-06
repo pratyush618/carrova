@@ -1,15 +1,22 @@
 import type { FeatureRowView, LinkedDeviceView } from '../../engine/types';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Banner, Button, Head, HubLayout, LinkButton, Row, Toggle } from '../../ui';
 import { CallsLinks } from '../phone/calls/CallsLinks';
 import { Group } from '../settings/Group';
 import { FeatureRow } from './FeatureRow';
-import { NEEDS_ACCESS, isPhase2, type DeviceIntents, type Phase2Feature } from './model';
+import {
+  NEEDS_ACCESS,
+  isPageFeature,
+  type DeviceIntents,
+  type PageFeature,
+  type Phase2Feature,
+} from './model';
 import './devices.css';
 
-type Phase2Row = FeatureRowView & { readonly feature: Phase2Feature };
+type PageRow = FeatureRowView & { readonly feature: PageFeature };
 
-const isPhase2Row = (row: FeatureRowView): row is Phase2Row => isPhase2(row.feature);
+const isPageRow = (row: FeatureRowView): row is PageRow => isPageFeature(row.feature);
 
 /** What flows for `feature` now (off when the link doesn't carry it). */
 const flows = (device: LinkedDeviceView, feature: Phase2Feature): boolean =>
@@ -84,6 +91,40 @@ function MoveGroup({
 }
 
 /**
+ * View its screen, or share this one with it; greyed out, with the reason,
+ * when its own setting, its Carrova or its system doesn't allow it.
+ */
+function ScreenActions({
+  device,
+  on,
+}: {
+  readonly device: LinkedDeviceView;
+  readonly on: DeviceIntents;
+}) {
+  const { t } = useTranslation();
+  const why = useId();
+  const { onViewScreen, onShareScreen } = on;
+  if (!onViewScreen || !onShareScreen) return null;
+  const greyed = device.screen.kind === 'greyed';
+  const described = greyed ? { 'aria-describedby': why } : {};
+  return (
+    <>
+      <Button size="sm" icon="eye" disabled={greyed} onClick={onViewScreen} {...described}>
+        {t('screen.device.view')}
+      </Button>
+      <Button size="sm" icon="laptop" disabled={greyed} onClick={onShareScreen} {...described}>
+        {t('screen.device.share')}
+      </Button>
+      {device.screen.kind === 'greyed' && (
+        <span id={why} className="s-device__why">
+          {t(`screen.device.greyed.${device.screen.reason}`, { name: device.name })}
+        </span>
+      )}
+    </>
+  );
+}
+
+/**
  * One linked device: what it can do with this device, in two groups
  * (things that run quietly once on, things that ask every time), and the
  * few actions it offers now. Laid out by the page around it (desktop hub, phone).
@@ -97,7 +138,7 @@ export function DeviceDetails({
 }: DeviceDetailsProps) {
   const { t } = useTranslation();
   const here = device.state === 'linked';
-  const rows = device.features.filter(isPhase2Row);
+  const rows = device.features.filter(isPageRow);
   const missing = NEEDS_ACCESS.filter((f) => here && device.missing.includes(f));
   const { onApps } = on;
   const group = (kind: FeatureRowView['group']) =>
@@ -136,7 +177,7 @@ export function DeviceDetails({
       ? [<CallsLinks key="calls-links" onCalls={onCalls} onCallAudio={onCallAudio} />]
       : []),
   ];
-  const ask = group('ask');
+  const ask = [...group('ask'), ...group('view')];
   return (
     <div className="s-device">
       <Head
@@ -160,6 +201,7 @@ export function DeviceDetails({
               {t('ecosystem.device.sendFiles')}
             </Button>
           )}
+          <ScreenActions device={device} on={on} />
         </div>
       )}
       {device.state === 'away' && (

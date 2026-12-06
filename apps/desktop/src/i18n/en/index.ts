@@ -10,6 +10,7 @@ import { nearby } from './nearby';
 import { override } from './override';
 import { receive } from './receive';
 import { request } from './request';
+import { screen } from './screen';
 import { send } from './send';
 import { settings } from './settings';
 import { start } from './start';
@@ -35,4 +36,5 @@ export const en = {
   mobile,
   calls,
   request,
+  screen,
 } as const;

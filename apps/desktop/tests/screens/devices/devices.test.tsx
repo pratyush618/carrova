@@ -85,6 +85,69 @@ describe('Device page', () => {
   });
 });
 
+/** Pixel 8 with screen sharing: Ask every time here, viewing allowed there. */
+const sharing = {
+  ...pixel,
+  features: [
+    ...pixel.features,
+    { feature: 'screen', group: 'view', local: 'ask', remote: 'off', effective: 'off' },
+  ],
+  screen: { kind: 'view' },
+} satisfies LinkedDeviceView;
+
+const screenOn = () => ({ ...deviceOn(), onViewScreen: vi.fn(), onShareScreen: vi.fn() });
+
+describe('Screen sharing on a device page', () => {
+  it('screen_row_has_three_states', async () => {
+    const on = screenOn();
+    renderScreen(<DevicePage device={sharing} on={on} />);
+    const row = screen.getByRole('radiogroup', { name: 'Screen sharing' });
+    const choices = within(row).getAllByRole('radio');
+    expect(choices.map((c) => c.textContent)).toEqual([
+      'Ask every time',
+      'Always allow viewing',
+      'Never',
+    ]);
+    // One-way: the other side's own setting is not why this one does nothing.
+    expect(screen.getByText('Pixel 8 can ask to see this screen.')).toBeInTheDocument();
+    await userEvent.setup().click(within(row).getByRole('radio', { name: 'Always allow viewing' }));
+    expect(on.onFeature).toHaveBeenCalledWith('screen', 'on');
+  });
+
+  it('views or shares a screen', async () => {
+    const on = screenOn();
+    renderScreen(<DevicePage device={sharing} on={on} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'View screen' }));
+    await user.click(screen.getByRole('button', { name: 'Share screen' }));
+    expect(on.onViewScreen).toHaveBeenCalledOnce();
+    expect(on.onShareScreen).toHaveBeenCalledOnce();
+  });
+
+  it('greyed_view_explains_never', () => {
+    renderScreen(<DevicePage device={{ ...sharing, screen: pixel.screen }} on={screenOn()} />);
+    const view = screen.getByRole('button', { name: 'View screen' });
+    expect(view).toBeDisabled();
+    expect(view).toHaveAccessibleDescription('Never on Pixel 8');
+    expect(screen.getByRole('button', { name: 'Share screen' })).toBeDisabled();
+  });
+
+  it('explains a peer too old to share', () => {
+    renderScreen(
+      <DevicePage
+        device={{ ...sharing, screen: { kind: 'greyed', reason: 'needs_update' } }}
+        on={screenOn()}
+      />,
+    );
+    expect(screen.getByText('Update Carrova on Pixel 8 to share screens')).toBeInTheDocument();
+  });
+
+  it('offers no screen actions where this build has none', () => {
+    renderScreen(<DevicePage device={sharing} on={deviceOn()} />);
+    expect(screen.queryByRole('button', { name: 'View screen' })).not.toBeInTheDocument();
+  });
+});
+
 describe('Moving with a trusted computer', () => {
   const move = (sendRequests: boolean) => ({
     sendRequests,

@@ -7,6 +7,7 @@ import { PreferencesProvider } from '../preferences/preferences';
 import { ControllersProvider } from './controllers/Controllers';
 import { SettingsSync } from './controllers/SettingsSync';
 import { CallWindowRoute } from './shell/routes/CallRoutes';
+import { ShareBarWindowRoute, ViewerWindowRoute } from './shell/routes/ScreenRoutes';
 import { Startup } from './Startup';
 import { EngineStateProvider } from './state/EngineState';
 
@@ -52,11 +53,17 @@ export function App({ port, host }: { readonly port: CarrovaPort; readonly host:
         <Suspense fallback={null}>
           <Gallery />
         </Suspense>
-      ) : host.window === 'call' ? (
-        // A call's own window: the call only, none of the app's state.
+      ) : host.window === 'call' || host.window === 'sharebar' || host.window === 'viewer' ? (
+        // A call's, the share bar's or a viewer's own window: that only, none of the app's state.
         <PortProvider port={port}>
           <HostProvider host={host}>
-            <CallWindowRoute />
+            {host.window === 'call' ? (
+              <CallWindowRoute />
+            ) : host.window === 'sharebar' ? (
+              <ShareBarWindowRoute />
+            ) : (
+              <ViewerWindowRoute id={host.screenSession ?? 0} />
+            )}
           </HostProvider>
         </PortProvider>
       ) : (
