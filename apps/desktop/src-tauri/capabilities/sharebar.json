@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "sharebar",
+  "description": "The share bar window: core IPC (events) only. The app opens and closes it; it never closes itself.",
+  "platforms": ["linux", "windows", "macOS"],
+  "windows": ["sharebar"],
+  "permissions": ["core:default"]
+}

@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "viewer",
+  "description": "A viewed screen's window: core IPC (events, its frame channel) and closing itself once its session ends.",
+  "platforms": ["linux", "windows", "macOS"],
+  "windows": ["viewer-*"],
+  "permissions": ["core:default", "core:window:allow-close"]
+}
