@@ -90,6 +90,11 @@ const CALLS = {
   failed: false,
   on: noops('onPhone', 'onAudioAgain', 'onAudioOff'),
 } as const;
+const SCREEN = {
+  settings: { who_can_ask: 'linked', new_links: 'ask' },
+  failed: false,
+  onChange: () => undefined,
+} as const;
 const SETTINGS = {
   notes: settingsFileManagerNotes,
   unsupported: settingsNoFileManager,
@@ -216,6 +221,7 @@ export const hubScreens: readonly GalleryScreen[] = [
             linked={[pixel]}
             clip={CLIP}
             calls={CALLS}
+            screen={SCREEN}
           />
         ),
       };

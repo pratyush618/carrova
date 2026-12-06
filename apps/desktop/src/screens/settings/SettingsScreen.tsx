@@ -12,6 +12,7 @@ import { MovesGroup } from './MovesGroup';
 import { NearbyGroup } from './NearbyGroup';
 import { searchSettings } from './search';
 import type { SettingsSection } from './sections';
+import { ScreenGroup, type ScreenSettingsProps } from './ScreenGroup';
 import { SettingsNav } from './SettingsNav';
 import { LookGroup, MoreGroup, PrivacyGroup, SendingGroup, UpdatesGroup } from './SettingsGroups';
 
@@ -26,6 +27,8 @@ interface Props {
   readonly clipFailed?: boolean;
   /** Settings › Calls and Bluetooth (absent: the section is empty). */
   readonly calls?: CallsSettingsProps;
+  /** Settings › Screen sharing (absent: the section is empty). */
+  readonly screen?: ScreenSettingsProps;
 }
 
 /** What each section shows. */
@@ -40,6 +43,7 @@ const BODY: Record<SettingsSection, (props: Props) => ReactNode> = {
   linked: (p) => <LinkedGroup {...p} />,
   clipboard: (p) => <ClipboardGroup {...p} />,
   calls: (p) => <CallsGroup calls={p.calls} />,
+  screen: (p) => <ScreenGroup screen={p.screen} />,
   sending: (p) => <SendingGroup {...p} />,
   nearby: (p) => <NearbyGroup {...p} />,
   notifications: (p) => <AlertsGroup {...p} />,
@@ -58,6 +62,7 @@ export function SettingsScreen({
   clip,
   clipFailed = false,
   calls,
+  screen,
 }: Props & { readonly section: SettingsSection }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
@@ -100,7 +105,15 @@ export function SettingsScreen({
           ))}
         </Group>
       ) : (
-        BODY[section]({ model, on, linked, clip, clipFailed, ...(calls && { calls }) })
+        BODY[section]({
+          model,
+          on,
+          linked,
+          clip,
+          clipFailed,
+          ...(calls && { calls }),
+          ...(screen && { screen }),
+        })
       )}
     </HubLayout>
   );

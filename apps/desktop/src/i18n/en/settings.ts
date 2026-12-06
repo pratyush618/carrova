@@ -15,6 +15,7 @@ export const settings = {
     linked: 'Linked devices',
     clipboard: 'Clipboard',
     calls: 'Calls and Bluetooth',
+    screen: 'Screen sharing',
     sending: 'Sending',
     nearby: 'Nearby & devices',
     notifications: 'Notifications',
