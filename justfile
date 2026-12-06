@@ -103,9 +103,10 @@ recipes-validate:
 
 # Ubuntu system packages for building the desktop crate (CI + fresh dev machines).
 # GStreamer plugins: the AppImage bundles them from here (its call ringtone).
-# libvpx-dev + libclang-dev: screen-share VP8 (vpx-rs runs bindgen).
+# libvpx-dev + libclang-dev: screen-share VP8 (vpx-rs runs bindgen);
+# libpipewire-0.3-dev: Wayland screen capture (pipewire-rs runs bindgen).
 setup-ubuntu:
-    sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-good libvpx-dev libclang-dev
+    sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-good libvpx-dev libclang-dev libpipewire-0.3-dev
 
 # Format code
 fmt:

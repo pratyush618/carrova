@@ -104,6 +104,7 @@ fn xdg_overrides() {
         path: None,
         appimage: None,
         wayland_display: None,
+        xdg_session_type: None,
     });
     assert_eq!(root(&p, SemanticRoot::UserConfig), PathBuf::from("/cfg"));
     assert_eq!(root(&p, SemanticRoot::UserData), PathBuf::from("/data"));
@@ -121,6 +122,7 @@ fn relative_or_empty_xdg_ignored() {
         path: None,
         appimage: None,
         wayland_display: None,
+        xdg_session_type: None,
     });
     assert_eq!(
         root(&p, SemanticRoot::UserConfig),
@@ -232,6 +234,7 @@ fn filesystem_root_is_never_a_semantic_root() {
             path: None,
             appimage: None,
             wayland_display: None,
+            xdg_session_type: None,
         });
         for r in [
             SemanticRoot::UserConfig,

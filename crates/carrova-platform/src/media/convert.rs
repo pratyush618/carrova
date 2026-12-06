@@ -70,10 +70,33 @@ pub(crate) fn to_i420(
                 );
             }
         }
+    } else if frame.size.w == 2 * out.w && frame.size.h == 2 * out.h {
+        // Exactly half (4K → 1080p, 50 % scale): each output pixel is the
+        // mean of a 2×2 source block, read straight from four rows.
+        let mean2 = |top: &[u8], bottom: &[u8]| -> [i32; 3] {
+            let sum = |c: usize| {
+                i32::from(top[c])
+                    + i32::from(top[4 + c])
+                    + i32::from(bottom[c])
+                    + i32::from(bottom[4 + c])
+            };
+            [sum(ri) / 4, sum(1) / 4, sum(bi) / 4]
+        };
+        for cy in 0..oh / 2 {
+            let row = |i: usize| &frame.data[(4 * cy + i) * stride..][..ow * 8];
+            let rows = [row(0), row(1), row(2), row(3)];
+            for cx in 0..ow / 2 {
+                let px = |r: usize, half: usize| {
+                    let at = cx * 16 + half * 8;
+                    mean2(&rows[r][at..at + 8], &rows[r + 1][at..at + 8])
+                };
+                planes.put(cx, cy, [px(0, 0), px(0, 1), px(2, 0), px(2, 1)]);
+            }
+        }
     } else {
-        // shortcut: the box scaler takes ~26 ms for 4K → 1080p (S3); have
-        // capture deliver ≤ 1920 px (PipeWire size negotiation) or add a
-        // faster scaler if 4K sources must hold 30 fps.
+        // shortcut: other ratios use the box scaler, ~26 ms for 4K (S3);
+        // capture lands 4K on exactly half (fast path above), add a faster
+        // general scaler if other large sources must hold 30 fps.
         let xs = spans(frame.size.w, out.w);
         let ys = spans(frame.size.h, out.h);
         for cy in 0..oh / 2 {
@@ -127,7 +150,7 @@ fn check(frame: &RawFrame<'_>) -> Result<(), PlatformError> {
 }
 
 /// `out` capped to [`MAX_EDGE`] (aspect kept), then rounded down to even.
-fn fit(out: Size) -> Size {
+pub(crate) fn fit(out: Size) -> Size {
     let long = out.w.max(out.h);
     let cap = |v: u32| {
         if long > MAX_EDGE {

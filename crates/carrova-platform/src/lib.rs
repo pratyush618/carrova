@@ -13,8 +13,6 @@ mod error;
 mod local_socket;
 mod lock;
 #[cfg(all(feature = "screen", target_os = "linux"))]
-// shortcut: the encoder path has no caller until Linux capture (3.3) lands.
-#[cfg_attr(not(test), expect(dead_code, reason = "used by Linux capture (3.3)"))]
 mod media;
 mod meta;
 #[cfg(any(test, target_os = "linux", target_os = "macos", target_os = "windows"))]

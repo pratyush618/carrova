@@ -83,6 +83,40 @@ fn scales_3840x2160_to_1920x1080() {
 }
 
 #[test]
+fn half_scale_matches_prescaled_frame() {
+    // The 2:1 fast path equals converting a frame pre-averaged in 2×2
+    // blocks (truncating, like the box scaler) at 1:1. Padded stride.
+    let (w, h, stride) = (16usize, 12usize, 18usize * 4);
+    let src = noise(stride * h, 7);
+    let mut half = Vec::new();
+    for y in 0..h / 2 {
+        for x in 0..w / 2 {
+            for c in 0..4 {
+                let at = |dx: usize, dy: usize| {
+                    u32::from(src[(2 * y + dy) * stride + (2 * x + dx) * 4 + c])
+                };
+                half.push(((at(0, 0) + at(1, 0) + at(0, 1) + at(1, 1)) / 4) as u8);
+            }
+        }
+    }
+    for format in [PixelFormat::Bgrx, PixelFormat::Rgbx] {
+        let frame = RawFrame {
+            size: size(16, 12),
+            stride: stride as u32,
+            format,
+            data: &src,
+        };
+        let pre = RawFrame {
+            size: size(8, 6),
+            stride: 8 * 4,
+            format,
+            data: &half,
+        };
+        assert_eq!(convert(&frame, size(8, 6)), convert(&pre, size(8, 6)));
+    }
+}
+
+#[test]
 fn odd_size_rounded_to_even() {
     // A padded stride (8 px) must be honoured.
     let data = solid(8, 5, [255, 255, 255, 0]);
@@ -227,7 +261,7 @@ fn encode_1080p_under_budget() {
         enc.encode(&buf, u64::from(i) * 33_333, false).unwrap();
         encode_t += t.elapsed().as_secs_f64();
     }
-    // Informational: a 4K screen is box-scaled to 1080p first.
+    // Informational: a 4K screen is halved to 1080p (2:1 fast path).
     let uhd = solid(3840, 2160, [240, 240, 240, 0]);
     let frame = RawFrame {
         size: size(3840, 2160),
