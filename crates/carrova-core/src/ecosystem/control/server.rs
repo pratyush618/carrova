@@ -193,6 +193,14 @@ impl Served {
             }
             ControlRequest::SetScreenSettings(s) => sup.set_screen_settings(s).map(done)?,
             ControlRequest::Remind(d, f) => ControlResponse::Reminded(sup.remind(&d, f)?),
+            ControlRequest::ScreenStop(id) => sup.stop_screen(id).map(done)?,
+            ControlRequest::ScreenStopAll => {
+                sup.stop_all_screens();
+                ControlResponse::Done
+            }
+            ControlRequest::ScreenSessions => {
+                ControlResponse::ScreenSessions(sup.screen_sessions())
+            }
             // Answered with more than one message ([`serve_connection`]).
             ControlRequest::ClipHistory | ControlRequest::Subscribe => {
                 return Err(ControlError::Unexpected.into());

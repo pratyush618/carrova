@@ -12,6 +12,12 @@ function words(kind: AskKind, name: string, t: TFunction, format: Formatters) {
       yes: t('ecosystem.ask.accept'),
       no: t('ecosystem.ask.decline'),
     };
+  if (kind.kind === 'screen')
+    return {
+      text: t(kind.push ? 'ecosystem.ask.screenPush' : 'ecosystem.ask.screenView', { name }),
+      yes: t('ecosystem.ask.allow'),
+      no: t('ecosystem.ask.decline'),
+    };
   return {
     text:
       kind.file === null

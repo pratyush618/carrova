@@ -3,4 +3,4 @@
 /**
  * What an ask is about.
  */
-export type AskTopic = "file" | "handoff";
+export type AskTopic = "file" | "handoff" | "screen";

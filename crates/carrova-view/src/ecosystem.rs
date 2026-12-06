@@ -238,6 +238,8 @@ pub enum AskTopic {
     File,
     /// A link or file to continue here.
     Handoff,
+    /// A screen session.
+    Screen,
 }
 
 /// A device's offer waiting for the user's answer. Names are already safe;
@@ -269,6 +271,7 @@ pub fn ask_view(ask: AskId, device_name: &str, kind: &AskKind, expires_in_s: u32
         AskKind::Handoff { url_host, file } => {
             (AskTopic::Handoff, file.clone(), None, url_host.clone())
         }
+        AskKind::Screen { .. } => (AskTopic::Screen, None, None, None),
     };
     AskView {
         ask_id: ask,

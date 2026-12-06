@@ -66,6 +66,8 @@ pub fn ask_news(ask: &AskKind) -> (NoticeKind, &'static str) {
     let words = match ask {
         AskKind::File { .. } => "wants to send you a file.",
         AskKind::Handoff { .. } => "wants to continue something here.",
+        AskKind::Screen { push: false, .. } => "wants to see this screen.",
+        AskKind::Screen { push: true, .. } => "wants to show you its screen.",
     };
     (NoticeKind::SendRequest, words)
 }

@@ -36,7 +36,7 @@ pub use wire::{ControlError, ControlRequest, ControlResponse, MAX_CONTROL_MESSAG
 use super::Supervisor;
 use super::{
     Answer, AskId, ClipSettings, HandoffItem, LinkedPeer, PeerSource, PhoneSettings,
-    PresenceSource, ScreenSettings, SupervisorConfig,
+    PresenceSource, ScreenSessionId, ScreenSessionView, ScreenSettings, SupervisorConfig,
 };
 use crate::engine::Engine;
 use crate::error::Result;
@@ -338,6 +338,36 @@ impl SupervisorHandle {
     pub fn remind(&self, device: &DeviceId, feature: Feature) -> Result<bool> {
         match self.send(ControlRequest::Remind(*device, feature))? {
             ControlResponse::Reminded(posted) => Ok(posted),
+            _ => Err(ControlError::Unexpected.into()),
+        }
+    }
+
+    /// [`Supervisor::stop_screen`].
+    ///
+    /// # Errors
+    ///
+    /// As [`Supervisor::stop_screen`], or the control socket failed.
+    pub fn stop_screen(&self, id: ScreenSessionId) -> Result<()> {
+        self.done(ControlRequest::ScreenStop(id))
+    }
+
+    /// [`Supervisor::stop_all_screens`].
+    ///
+    /// # Errors
+    ///
+    /// The control socket failed.
+    pub fn stop_all_screens(&self) -> Result<()> {
+        self.done(ControlRequest::ScreenStopAll)
+    }
+
+    /// [`Supervisor::screen_sessions`].
+    ///
+    /// # Errors
+    ///
+    /// The control socket failed.
+    pub fn screen_sessions(&self) -> Result<Vec<ScreenSessionView>> {
+        match self.send(ControlRequest::ScreenSessions)? {
+            ControlResponse::ScreenSessions(sessions) => Ok(sessions),
             _ => Err(ControlError::Unexpected.into()),
         }
     }

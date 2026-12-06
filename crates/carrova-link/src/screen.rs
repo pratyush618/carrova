@@ -17,6 +17,7 @@ use crate::lane::{Lenient, SessionId};
 
 /// What a session lets the viewer do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum SessionKind {
     /// See the screen.
     View,
@@ -121,6 +122,7 @@ pub enum ScreenAnswer {
 
 /// Why a sharer paused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "ScreenPauseReason"))]
 pub enum PauseReason {
     /// The sharing device is locked.
     Locked,
@@ -133,6 +135,7 @@ pub enum PauseReason {
 
 /// Why a session ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum StopReason {
     /// Either user stopped it.
     User,

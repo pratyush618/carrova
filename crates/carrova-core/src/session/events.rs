@@ -8,7 +8,7 @@ use carrova_platform::phone::{CallState, Note, SmsMessage};
 use serde::{Deserialize, Serialize};
 
 use crate::checklist::Checklist;
-use crate::ecosystem::{AskId, AskKind, CallView, ClipSkip, FileFailure};
+use crate::ecosystem::{AskId, AskKind, CallView, ClipSkip, FileFailure, ScreenEvent};
 use crate::key::ItemKey;
 use crate::lan::{Inventory, PlanSummary};
 use crate::session::{Phase, SessionId, State};
@@ -253,6 +253,8 @@ pub enum Event {
         feature: Feature,
         granted: bool,
     },
+    /// A screen session changed ([`ScreenEvent`]); never carries frames.
+    ScreenSession(ScreenEvent),
 }
 
 /// A phone notification's key (it names the posting app). Serialised as

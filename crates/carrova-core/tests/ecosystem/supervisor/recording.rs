@@ -19,9 +19,10 @@ use carrova_platform::phone::{
     PhoneEvent, PhonePerm, PhoneWatch, SendOutcome, Sim, SmsMessage, SmsThread,
 };
 use carrova_platform::{
-    ClipContent, ClipboardWatch, DirEntry, DirWatch, FileLock, FileMeta, LanInterface, LinkNotice,
-    LocalListener, LocalStream, OsKind, PermissionModel, Platform, PlatformError, ProcessInfo,
-    ScreenLock, SemanticRoot, SnapshotCapability, SocketBuffers,
+    CaptureRequest, ClipContent, ClipboardWatch, Codec, DirEntry, DirWatch, FileLock, FileMeta,
+    LanInterface, LinkNotice, LocalListener, LocalStream, OsKind, PermissionModel, Platform,
+    PlatformError, ProcessInfo, ScreenCapture, ScreenLock, SemanticRoot, SnapshotCapability,
+    SocketBuffers,
 };
 
 /// `action` as recorded: with the SIM it names, if any.
@@ -431,6 +432,15 @@ impl Platform for Recording {
         let lock = self.inner.screen_lock();
         self.lock_reads.fetch_add(1, Ordering::SeqCst);
         lock
+    }
+    fn screen_encoders(&self) -> Vec<Codec> {
+        self.inner.screen_encoders()
+    }
+    fn start_screen_capture(
+        &self,
+        req: &CaptureRequest,
+    ) -> Result<Box<dyn ScreenCapture>, PlatformError> {
+        self.inner.start_screen_capture(req)
     }
     fn watch_phone_events(
         &self,

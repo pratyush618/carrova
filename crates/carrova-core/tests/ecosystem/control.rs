@@ -647,6 +647,71 @@ fn control_wire_roundtrip_phase2() {
 }
 
 #[test]
+fn control_wire_roundtrip_screen() {
+    use carrova_core::ecosystem::{Role, ScreenEvent, ScreenSessionId, ScreenSessionView};
+    use carrova_link::{PauseReason, SessionKind, StopReason};
+    use carrova_platform::{Codec, Size};
+
+    let device = Device::new("Desk").id;
+    // A handle as a front-end sends it back: a plain number.
+    let id: ScreenSessionId = cbor_from(&7_u64);
+    let view = ScreenSessionView {
+        id,
+        device,
+        role: Role::Sharer,
+        kind: SessionKind::View,
+        since_ms: 1_700_000_000_000,
+        paused: false,
+    };
+    for request in [
+        ControlRequest::ScreenStop(id),
+        ControlRequest::ScreenStopAll,
+        ControlRequest::ScreenSessions,
+    ] {
+        assert_eq!(cbor(&request), request);
+    }
+    let response = ControlResponse::ScreenSessions(vec![view]);
+    assert_eq!(cbor(&response), response);
+    let events = [
+        ScreenEvent::Requested {
+            id,
+            device,
+            push: true,
+        },
+        ScreenEvent::Live {
+            id,
+            device,
+            role: Role::Viewer,
+            codec: Codec::Vp8,
+            size: Some(Size { w: 1920, h: 1080 }),
+        },
+        ScreenEvent::Paused {
+            id,
+            reason: PauseReason::Locked,
+        },
+        ScreenEvent::Resumed { id },
+        ScreenEvent::Quality { id, slow: true },
+        ScreenEvent::Ended {
+            id,
+            device,
+            role: Role::Sharer,
+            seconds: 240,
+            reason: StopReason::User,
+        },
+    ];
+    for event in events.map(Event::ScreenSession) {
+        assert_eq!(cbor(&event), event);
+    }
+}
+
+/// `value` written as CBOR, read back as a `T`.
+fn cbor_from<T: serde::de::DeserializeOwned>(value: &impl serde::Serialize) -> T {
+    let mut bytes = Vec::new();
+    ciborium::into_writer(value, &mut bytes).unwrap();
+    ciborium::from_reader(bytes.as_slice()).unwrap()
+}
+
+#[test]
 fn phone_requests_debug_hides_content() {
     let device = Device::new("Phone").id;
     let request = ControlRequest::Sms(

@@ -30,7 +30,9 @@ use super::phone::give::{self, Gives, Job};
 use super::phone::settings::{self, PhoneSettings};
 use super::phone::{calls, mirror};
 use super::retry::Retries;
-use super::screen::{self, ScreenSettings};
+use super::screen::{
+    self, ScreenSessionId, ScreenSessionView, ScreenSettings, Sessions, WhoCanAsk,
+};
 use super::{PolicyStore, dial};
 use crate::cancel::Cancel;
 use crate::devices::KnownDevices;
@@ -103,6 +105,8 @@ pub(super) struct Shared {
     phone: Mutex<PhoneSettings>,
     /// The user's screen settings.
     screen: Mutex<ScreenSettings>,
+    /// The screen sessions, pending and live.
+    pub(super) screens: Sessions,
     /// The phone forwarder's queue ([`give::run`]).
     pub(super) give: Sender<Job>,
     /// Fires on [`Supervisor::stop`]: every thread and connection ends.
@@ -145,6 +149,10 @@ impl Shared {
     /// Serialise call view changes with their emits (see `calls`).
     pub(super) fn call_views(&self) -> MutexGuard<'_, ()> {
         self.calls.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(super) fn screen_settings(&self) -> ScreenSettings {
+        *self.screen.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     pub(super) fn phone_settings(&self) -> PhoneSettings {
@@ -196,7 +204,11 @@ impl Shared {
     }
 
     /// As [`Self::conn`], with the link's generation.
-    fn live(&self, device: &DeviceId, feature: Option<Feature>) -> Result<(Arc<Connection>, u64)> {
+    pub(super) fn live(
+        &self,
+        device: &DeviceId,
+        feature: Option<Feature>,
+    ) -> Result<(Arc<Connection>, u64)> {
         let peers = self.peers();
         let peer = peers
             .iter()
@@ -281,6 +293,7 @@ impl Supervisor {
                 tracing::warn!(error = %e, "screen settings unreadable; using the defaults");
                 ScreenSettings::default()
             })),
+            screens: Sessions::default(),
             give,
             stop: Cancel::default(),
             threads: Mutex::default(),
@@ -508,14 +521,11 @@ impl Supervisor {
     /// The user's screen settings.
     #[must_use]
     pub fn screen_settings(&self) -> ScreenSettings {
-        *self
-            .shared
-            .screen
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+        self.shared.screen_settings()
     }
 
-    /// Save `settings` and apply them from now on.
+    /// Save `settings` and apply them from now on: "Who can ask: No one"
+    /// ends the views of this screen now running.
     ///
     /// # Errors
     ///
@@ -528,7 +538,69 @@ impl Supervisor {
             .unwrap_or_else(PoisonError::into_inner);
         screen::save(&**self.shared.platform(), &settings)?;
         *current = settings;
+        if settings.who_can_ask == WhoCanAsk::NoOne {
+            self.shared.screens.no_one_may_ask();
+        }
         Ok(())
+    }
+
+    /// Ask to see `device`'s screen here, and wait for its answer (its
+    /// user is asked unless they allow this device always). Once accepted
+    /// the session runs in the background: [`ScreenEvent::Live`] then one
+    /// [`ScreenEvent::Ended`]; [`ScreenEvent::Requested`] comes first.
+    ///
+    /// [`ScreenEvent::Live`]: super::ScreenEvent::Live
+    /// [`ScreenEvent::Ended`]: super::ScreenEvent::Ended
+    /// [`ScreenEvent::Requested`]: super::ScreenEvent::Requested
+    ///
+    /// # Errors
+    ///
+    /// [`CoreError::NotLinked`], [`CoreError::FeatureOff`] (`device` lets
+    /// nobody see its screen), [`CoreError::ScreenBusy`],
+    /// [`CoreError::ScreenUnavailable`] (this supervisor or `device`'s serves
+    /// no screen sessions, or no codec fits), [`CoreError::PeerTooOld`],
+    /// [`LinkError::Declined`] / [`LinkError::Expired`],
+    /// [`CoreError::Cancelled`] ([`Self::stop_screen`] while waiting), or
+    /// the link failed.
+    pub fn view_screen(&self, device: &DeviceId) -> Result<ScreenSessionId> {
+        screen::request(&self.shared, device, false)
+    }
+
+    /// Ask to show this screen on `device` (its user is always asked); as
+    /// [`Self::view_screen`] otherwise, with this screen captured once
+    /// accepted.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::view_screen`]; the capture could not start (the OS
+    /// prompt refused: [`carrova_platform::PlatformError::Denied`]).
+    pub fn share_screen(&self, device: &DeviceId) -> Result<ScreenSessionId> {
+        screen::request(&self.shared, device, true)
+    }
+
+    /// End screen session `id` (or withdraw its request); the other side
+    /// is told.
+    ///
+    /// # Errors
+    ///
+    /// [`CoreError::ScreenEnded`] if it already ended.
+    pub fn stop_screen(&self, id: ScreenSessionId) -> Result<()> {
+        if self.shared.screens.stop(id, carrova_link::StopReason::User) {
+            Ok(())
+        } else {
+            Err(CoreError::ScreenEnded)
+        }
+    }
+
+    /// End every screen session and withdraw every request.
+    pub fn stop_all_screens(&self) {
+        self.shared.screens.stop_all();
+    }
+
+    /// The live screen sessions.
+    #[must_use]
+    pub fn screen_sessions(&self) -> Vec<ScreenSessionView> {
+        self.shared.screens.views()
     }
 
     /// Round-trip time to `device`.
@@ -686,6 +758,9 @@ impl Supervisor {
             let peer = peer.ok_or(CoreError::UnknownDevice)?;
             // Saved under the lock: changes made at once each read the last one's file.
             let local = PolicyStore::open(platform)?.set(platform, device, feature, state)?;
+            if local.get(Feature::Screen) == FeatureState::Off {
+                self.shared.screens.policy_off(device);
+            }
             let remote = peer.link.as_ref().and_then(|l| l.remote.as_ref());
             let gives = Gives::of(&local, remote).since(Gives::of(&peer.local, remote));
             let cleared = match peer.link.as_mut() {

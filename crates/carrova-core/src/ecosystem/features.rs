@@ -106,6 +106,8 @@ pub(super) fn push_policy(shared: &Shared, device: &DeviceId, conn: &Connection)
 struct Gate<'a> {
     shared: &'a Shared,
     device: DeviceId,
+    /// The link the lanes come in on.
+    generation: u64,
 }
 
 impl Gate<'_> {
@@ -118,7 +120,7 @@ impl LaneGate for Gate<'_> {
     fn admit(
         &self,
         kind: LaneKind,
-        _session: Option<SessionId>,
+        session: Option<SessionId>,
     ) -> std::result::Result<(), RefuseReason> {
         let off = |f| self.local(f) == FeatureState::Off;
         let refused = match kind {
@@ -136,9 +138,15 @@ impl LaneGate for Gate<'_> {
             LaneKind::Screen => {
                 !self.shared.config.screen_sessions || (off(Feature::Screen) && off(Feature::Input))
             }
-            // Bound to a live session (none yet: sessions come with their
-            // requests); `Input` waits for control.
-            LaneKind::Video | LaneKind::Input => true,
+            // Frames of a live session on this link, from its sharer.
+            LaneKind::Video => session.is_none_or(|s| {
+                let sharer = super::screen::Role::Sharer;
+                (self.shared.screens)
+                    .for_video(self.generation, s, sharer)
+                    .is_none()
+            }),
+            // Control comes in 3b.
+            LaneKind::Input => true,
         };
         if refused {
             Err(RefuseReason::NotAllowed)
@@ -166,7 +174,11 @@ pub(super) fn serve(
     generation: u64,
     closed: &Cancel,
 ) -> LinkError {
-    let gate = Gate { shared, device };
+    let gate = Gate {
+        shared,
+        device,
+        generation,
+    };
     loop {
         match accept_lane(conn, &gate, LANE_WAIT) {
             Ok((kind, _session, stream)) => {
@@ -230,10 +242,16 @@ impl Lane {
             LaneKind::Calls => {
                 give::serve_calls(&self.shared, self.device, self.generation, stream)
             }
-            // No sessions are served yet: an admitted `Screen` lane is
-            // dropped, which the requester reads as the lane ending. The
-            // gate refuses the others.
-            LaneKind::Screen | LaneKind::Video | LaneKind::Input => return,
+            LaneKind::Screen => super::screen::serve(
+                &self.shared,
+                self.device,
+                self.generation,
+                &self.closed,
+                stream,
+            ),
+            // shortcut: an admitted `Video` lane is dropped until frames
+            // stream (4.3); the gate refuses `Input`.
+            LaneKind::Video | LaneKind::Input => return,
         };
         if let Err(e) = served {
             tracing::debug!(lane = ?kind, error = %e, "lane failed");

@@ -11,6 +11,7 @@ use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use carrova_crypto::identity::DeviceId;
+use carrova_link::SessionKind;
 use serde::{Deserialize, Serialize};
 
 use crate::cancel::Cancel;
@@ -57,6 +58,15 @@ pub enum AskKind {
         url_host: Option<String>,
         /// The file's safe name.
         file: Option<String>,
+    },
+    /// A screen session: to see this screen, or (`push`) to show the
+    /// device's own screen here.
+    Screen {
+        /// What the session is for (not `kind`: that names the ask's own
+        /// kind on the wire).
+        session: SessionKind,
+        /// The device shares its own screen.
+        push: bool,
     },
 }
 

@@ -250,8 +250,10 @@ impl Device {
             mac_hint: None,
             renamed: false,
         };
-        known.remember(&*self.platform, record, secret).unwrap();
+        // Policy first: a running supervisor that saw the record without it
+        // would keep the device all off.
         self.set_policy(&other.id, doc);
+        known.remember(&*self.platform, record, secret).unwrap();
     }
 }
 

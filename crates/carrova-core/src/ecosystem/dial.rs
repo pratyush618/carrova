@@ -309,6 +309,7 @@ fn register(shared: &Arc<Shared>, conn: Connection) {
             closed: closed.clone(),
             handoff_files: Vec::new(),
             mirror: Mirror::default(),
+            screen_supported: None,
         });
         if let Some(older) = &older {
             older.conn.close_superseded();

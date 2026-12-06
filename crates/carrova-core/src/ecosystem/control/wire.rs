@@ -14,7 +14,8 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use crate::ecosystem::{
-    Answer, AskId, ClipSettings, HandoffItem, LinkedPeer, PhoneSettings, ScreenSettings,
+    Answer, AskId, ClipSettings, HandoffItem, LinkedPeer, PhoneSettings, ScreenSessionId,
+    ScreenSessionView, ScreenSettings,
 };
 use crate::error::Result;
 
@@ -80,6 +81,12 @@ pub enum ControlRequest {
     SetScreenSettings(ScreenSettings),
     /// [`crate::ecosystem::Supervisor::remind`].
     Remind(DeviceId, Feature),
+    /// [`crate::ecosystem::Supervisor::stop_screen`].
+    ScreenStop(ScreenSessionId),
+    /// [`crate::ecosystem::Supervisor::stop_all_screens`].
+    ScreenStopAll,
+    /// [`crate::ecosystem::Supervisor::screen_sessions`].
+    ScreenSessions,
     /// Stream the supervisor's events: answered [`ControlResponse::Done`],
     /// then the connection carries only [`crate::Event`] messages until
     /// either side closes it.
@@ -106,6 +113,9 @@ impl std::fmt::Debug for ControlRequest {
             Self::ScreenSettings => f.write_str("ScreenSettings"),
             Self::SetScreenSettings(s) => f.debug_tuple("SetScreenSettings").field(s).finish(),
             Self::Remind(d, feature) => f.debug_tuple("Remind").field(d).field(feature).finish(),
+            Self::ScreenStop(id) => f.debug_tuple("ScreenStop").field(id).finish(),
+            Self::ScreenStopAll => f.write_str("ScreenStopAll"),
+            Self::ScreenSessions => f.write_str("ScreenSessions"),
             Self::Subscribe => f.write_str("Subscribe"),
             Self::Ping(d) => f.debug_tuple("Ping").field(d).finish(),
             Self::SendClipboard(d) => f.debug_tuple("SendClipboard").field(d).finish(),
@@ -154,6 +164,8 @@ pub enum ControlResponse {
     ScreenSettings(ScreenSettings),
     /// To [`ControlRequest::Remind`]: whether the reminder showed.
     Reminded(bool),
+    /// To [`ControlRequest::ScreenSessions`].
+    ScreenSessions(Vec<ScreenSessionView>),
     /// The request succeeded.
     Done,
     /// The request failed; the error's message.

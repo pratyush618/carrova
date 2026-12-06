@@ -141,6 +141,7 @@ fn peer(seed: u8, state: PeerState, remote: Option<PolicyDoc>) -> LinkedPeer {
         local: PolicyDoc::phone_defaults(),
         remote,
         missing: Vec::new(),
+        screen_supported: None,
     }
 }
 
