@@ -9,7 +9,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use carrova_core::devices::{DeviceRecord, KnownDevices};
-use carrova_core::ecosystem::{PeerSource, PolicyStore, SeenPeer, Supervisor, SupervisorConfig};
+use carrova_core::ecosystem::{
+    FrameSink, NoFrames, PeerSource, PolicyStore, SeenPeer, Supervisor, SupervisorConfig,
+};
 use carrova_core::{Engine, Event};
 use carrova_crypto::identity::{DeviceId, DeviceKey};
 use carrova_crypto::pairing::KnownSecret;
@@ -100,7 +102,16 @@ impl Device {
     }
 
     pub fn start(&self, config: SupervisorConfig) -> Supervisor {
-        Supervisor::start_with(self.engine.clone(), self.source.clone(), config).unwrap()
+        self.start_with_frames(config, Arc::new(NoFrames))
+    }
+
+    /// As [`Self::start`], handing the frames it views to `frames`.
+    pub fn start_with_frames(
+        &self,
+        config: SupervisorConfig,
+        frames: Arc<dyn FrameSink>,
+    ) -> Supervisor {
+        Supervisor::start_with(self.engine.clone(), self.source.clone(), config, frames).unwrap()
     }
 
     pub fn set_policy(&self, peer: &DeviceId, doc: &PolicyDoc) {

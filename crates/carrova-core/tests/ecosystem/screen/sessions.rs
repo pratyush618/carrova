@@ -27,7 +27,7 @@ use carrova_transport::{Connection, Stream};
 use crate::supervisor::device::{Device, T, fast, pair, wait_until};
 
 /// The desktop app's supervisor: it serves screen sessions.
-fn screens() -> SupervisorConfig {
+pub(super) fn screens() -> SupervisorConfig {
     SupervisorConfig {
         screen_sessions: true,
         ..fast()
@@ -35,14 +35,14 @@ fn screens() -> SupervisorConfig {
 }
 
 /// The phone defaults with `screen` set.
-fn doc(screen: FeatureState) -> PolicyDoc {
+pub(super) fn doc(screen: FeatureState) -> PolicyDoc {
     let mut doc = PolicyDoc::phone_defaults();
     doc.features.insert(Feature::Screen, screen);
     doc
 }
 
 /// Wait until `sup` is linked to `peer` and holds its `screen` value.
-fn wait_heard(sup: &Supervisor, peer: &DeviceId, screen: FeatureState) {
+pub(super) fn wait_heard(sup: &Supervisor, peer: &DeviceId, screen: FeatureState) {
     wait_until("the peer's screen setting", || {
         sup.status().iter().any(|p| {
             p.id == *peer
@@ -111,7 +111,7 @@ fn third(l: &Linked, screen: FeatureState) -> (Device, Supervisor) {
     (third, st)
 }
 
-fn screen_events(d: &Device) -> Vec<ScreenEvent> {
+pub(super) fn screen_events(d: &Device) -> Vec<ScreenEvent> {
     d.events()
         .into_iter()
         .filter_map(|e| match e {
@@ -121,7 +121,7 @@ fn screen_events(d: &Device) -> Vec<ScreenEvent> {
         .collect()
 }
 
-fn wait_screen(d: &Device, what: &str, f: impl Fn(&ScreenEvent) -> bool) -> ScreenEvent {
+pub(super) fn wait_screen(d: &Device, what: &str, f: impl Fn(&ScreenEvent) -> bool) -> ScreenEvent {
     let mut found = None;
     wait_until(what, || {
         found = screen_events(d).into_iter().find(&f);
@@ -130,7 +130,7 @@ fn wait_screen(d: &Device, what: &str, f: impl Fn(&ScreenEvent) -> bool) -> Scre
     found.unwrap()
 }
 
-fn is_live(role: Role) -> impl Fn(&ScreenEvent) -> bool {
+pub(super) fn is_live(role: Role) -> impl Fn(&ScreenEvent) -> bool {
     move |e| matches!(e, ScreenEvent::Live { role: r, .. } if *r == role)
 }
 
@@ -150,7 +150,7 @@ fn ended(d: &Device) -> Vec<(ScreenSessionId, StopReason)> {
 }
 
 /// Wait until `d` ended a session; why.
-fn wait_ended(d: &Device) -> StopReason {
+pub(super) fn wait_ended(d: &Device) -> StopReason {
     let ScreenEvent::Ended { reason, .. } = wait_screen(d, "a session ended", |e| {
         matches!(e, ScreenEvent::Ended { .. })
     }) else {
@@ -526,10 +526,11 @@ fn capture_dropped_when_session_ends() {
     l.sl.stop_screen(id).unwrap();
 
     assert_eq!(wait_ended(&l.high), StopReason::User);
-    assert_eq!(
-        l.high.platform.inner.capture_events(),
-        [CaptureEvent::Started, CaptureEvent::Dropped]
-    );
+    // Rate control may retarget the capture in between.
+    let lifecycle: Vec<_> = (l.high.platform.inner.capture_events().into_iter())
+        .filter(|e| matches!(e, CaptureEvent::Started | CaptureEvent::Dropped))
+        .collect();
+    assert_eq!(lifecycle, [CaptureEvent::Started, CaptureEvent::Dropped]);
     assert_eq!(wait_ended(&l.low), StopReason::User);
     assert!(matches!(l.sl.stop_screen(id), Err(CoreError::ScreenEnded)));
 }

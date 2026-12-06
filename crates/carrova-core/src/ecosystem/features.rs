@@ -181,14 +181,16 @@ pub(super) fn serve(
     };
     loop {
         match accept_lane(conn, &gate, LANE_WAIT) {
-            Ok((kind, _session, stream)) => {
+            Ok((kind, session, stream)) => {
                 let lane = Lane {
                     shared: Arc::clone(shared),
                     device,
                     generation,
                     closed: closed.clone(),
                 };
-                if let Err(e) = shared.spawn("carrova-link-lane", move || lane.run(kind, stream)) {
+                if let Err(e) =
+                    shared.spawn("carrova-link-lane", move || lane.run(kind, session, stream))
+                {
                     tracing::warn!(error = %e, "lane dropped");
                 }
             }
@@ -225,7 +227,7 @@ struct Lane {
 }
 
 impl Lane {
-    fn run(self, kind: LaneKind, stream: Stream) {
+    fn run(self, kind: LaneKind, session: Option<SessionId>, stream: Stream) {
         let served = match kind {
             LaneKind::Policy => self.policy(stream),
             LaneKind::Ping => serve_ping(stream).map_err(CoreError::from),
@@ -249,9 +251,11 @@ impl Lane {
                 &self.closed,
                 stream,
             ),
-            // shortcut: an admitted `Video` lane is dropped until frames
-            // stream (4.3); the gate refuses `Input`.
-            LaneKind::Video | LaneKind::Input => return,
+            LaneKind::Video => {
+                super::screen::receive(&self.shared, self.generation, session, stream)
+            }
+            // The gate refuses it (control comes in 3b).
+            LaneKind::Input => return,
         };
         if let Err(e) = served {
             tracing::debug!(lane = ?kind, error = %e, "lane failed");

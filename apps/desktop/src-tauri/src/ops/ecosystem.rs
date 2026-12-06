@@ -9,7 +9,7 @@ use std::sync::{Arc, LazyLock, Mutex, OnceLock, PoisonError};
 
 use carrova_core::devices::{DeviceRecord, KnownDevices};
 use carrova_core::ecosystem::{
-    Answer, AskId, ClipSettings, HandoffItem, PAIR_CONFIRM_WINDOW, PairInvite, PeerState,
+    Answer, AskId, ClipSettings, HandoffItem, NoFrames, PAIR_CONFIRM_WINDOW, PairInvite, PeerState,
     PresenceSource, SharedSupervisor, SupervisorConfig, SupervisorHandle, accept_invite,
     link_with_code, offer_pairing,
 };
@@ -48,7 +48,9 @@ fn attach_app(platform: &Arc<dyn Platform>) -> Result<SharedSupervisor, CoreErro
         screen_sessions: true,
         ..SupervisorConfig::default()
     };
-    SharedSupervisor::attach_with(link_engine(platform), source, config)
+    // shortcut: viewed frames are dropped until the bridge's frame channel
+    // (plan 5.2) replaces this sink.
+    SharedSupervisor::attach_with(link_engine(platform), source, config, Arc::new(NoFrames))
 }
 
 /// This process's one link supervisor slot, shared by every start point:

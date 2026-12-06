@@ -33,6 +33,7 @@ pub use phone::{CallView, NotifyApps, PhoneSettings, RingHere, SyncWindow};
 pub(crate) use policy::POLICY_DIR;
 pub use policy::PolicyStore;
 pub use screen::{
-    Role, ScreenEvent, ScreenSessionId, ScreenSessionView, ScreenSettings, WhoCanAsk,
+    FrameOutcome, FrameSink, NoFrames, Role, ScreenEvent, ScreenSessionId, ScreenSessionView,
+    ScreenSettings, WhoCanAsk,
 };
 pub use supervisor::{HandoffItem, Supervisor, SupervisorConfig};

@@ -3,13 +3,14 @@
 
 use std::io::{Read, Write};
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::thread;
 
 use carrova_core::ecosystem::{
     Answer, CallView, ClipSettings, ControlError, ControlRequest, ControlResponse,
-    MAX_CONTROL_MESSAGE, SeenPeer, SharedSupervisor, Supervisor, SupervisorHandle, attach_or_start,
-    attach_or_start_with,
+    MAX_CONTROL_MESSAGE, NoFrames, SeenPeer, SharedSupervisor, Supervisor, SupervisorHandle,
+    attach_or_start, attach_or_start_with,
 };
 use carrova_core::{CoreError, Engine, Event};
 use carrova_link::{ClipItem, PolicyDoc};
@@ -231,7 +232,13 @@ fn served_and_linked() -> Option<Served> {
     if !attachable(&low) {
         return None;
     }
-    let server = attach_or_start_with(low.engine.clone(), low.source.clone(), fast()).unwrap();
+    let server = attach_or_start_with(
+        low.engine.clone(),
+        low.source.clone(),
+        fast(),
+        Arc::new(NoFrames),
+    )
+    .unwrap();
     let client = attach_or_start(other_process(&low)).unwrap();
     assert!(matches!(client, SupervisorHandle::Remote(_)));
     let events = client.subscribe().unwrap();
@@ -431,9 +438,21 @@ fn shared_supervisor_attaches_again_when_its_host_exits() {
     }
     // Fake source: a real browse holds the host's drop ~2 s, long enough for
     // the forwarder to re-attach to the dying host and miss the link.
-    let host = attach_or_start_with(low.engine.clone(), low.source.clone(), fast()).unwrap();
+    let host = attach_or_start_with(
+        low.engine.clone(),
+        low.source.clone(),
+        fast(),
+        Arc::new(NoFrames),
+    )
+    .unwrap();
     let shared = std::sync::Arc::new(
-        SharedSupervisor::attach_with(other_process(&low), low.source.clone(), fast()).unwrap(),
+        SharedSupervisor::attach_with(
+            other_process(&low),
+            low.source.clone(),
+            fast(),
+            Arc::new(NoFrames),
+        )
+        .unwrap(),
     );
     assert!(
         shared
@@ -648,7 +667,9 @@ fn control_wire_roundtrip_phase2() {
 
 #[test]
 fn control_wire_roundtrip_screen() {
-    use carrova_core::ecosystem::{Role, ScreenEvent, ScreenSessionId, ScreenSessionView};
+    use carrova_core::ecosystem::{
+        FrameOutcome, Role, ScreenEvent, ScreenSessionId, ScreenSessionView,
+    };
     use carrova_link::{PauseReason, SessionKind, StopReason};
     use carrova_platform::{Codec, Size};
 
@@ -667,6 +688,10 @@ fn control_wire_roundtrip_screen() {
         ControlRequest::ScreenStop(id),
         ControlRequest::ScreenStopAll,
         ControlRequest::ScreenSessions,
+        ControlRequest::FrameDone(id, 3, FrameOutcome::Decoded { decode_ms: 4 }),
+        ControlRequest::FrameDone(id, 4, FrameOutcome::Failed),
+        ControlRequest::FrameDone(id, 5, FrameOutcome::Discarded { awaiting_key: true }),
+        ControlRequest::SetDecodableCodecs(vec![Codec::H264, Codec::Vp8]),
     ] {
         assert_eq!(cbor(&request), request);
     }
@@ -688,6 +713,10 @@ fn control_wire_roundtrip_screen() {
         ScreenEvent::Paused {
             id,
             reason: PauseReason::Locked,
+        },
+        ScreenEvent::Resized {
+            id,
+            size: Size { w: 1080, h: 1920 },
         },
         ScreenEvent::Resumed { id },
         ScreenEvent::Quality { id, slow: true },

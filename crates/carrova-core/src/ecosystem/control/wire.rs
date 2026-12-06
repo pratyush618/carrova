@@ -9,13 +9,14 @@ use carrova_link::{
     ActionResult, AppEntry, CallCommand, CallReply, Feature, FeatureState, NotifyAction, SmsReply,
     SmsRequest,
 };
+use carrova_platform::Codec;
 use carrova_platform::phone::Note;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use crate::ecosystem::{
-    Answer, AskId, ClipSettings, HandoffItem, LinkedPeer, PhoneSettings, ScreenSessionId,
-    ScreenSessionView, ScreenSettings,
+    Answer, AskId, ClipSettings, FrameOutcome, HandoffItem, LinkedPeer, PhoneSettings,
+    ScreenSessionId, ScreenSessionView, ScreenSettings,
 };
 use crate::error::Result;
 
@@ -87,6 +88,10 @@ pub enum ControlRequest {
     ScreenStopAll,
     /// [`crate::ecosystem::Supervisor::screen_sessions`].
     ScreenSessions,
+    /// [`crate::ecosystem::Supervisor::frame_done`].
+    FrameDone(ScreenSessionId, u64, FrameOutcome),
+    /// [`crate::ecosystem::Supervisor::set_decodable_codecs`].
+    SetDecodableCodecs(Vec<Codec>),
     /// Stream the supervisor's events: answered [`ControlResponse::Done`],
     /// then the connection carries only [`crate::Event`] messages until
     /// either side closes it.
@@ -116,6 +121,12 @@ impl std::fmt::Debug for ControlRequest {
             Self::ScreenStop(id) => f.debug_tuple("ScreenStop").field(id).finish(),
             Self::ScreenStopAll => f.write_str("ScreenStopAll"),
             Self::ScreenSessions => f.write_str("ScreenSessions"),
+            Self::FrameDone(id, seq, outcome) => (f.debug_tuple("FrameDone"))
+                .field(id)
+                .field(seq)
+                .field(outcome)
+                .finish(),
+            Self::SetDecodableCodecs(c) => f.debug_tuple("SetDecodableCodecs").field(c).finish(),
             Self::Subscribe => f.write_str("Subscribe"),
             Self::Ping(d) => f.debug_tuple("Ping").field(d).finish(),
             Self::SendClipboard(d) => f.debug_tuple("SendClipboard").field(d).finish(),

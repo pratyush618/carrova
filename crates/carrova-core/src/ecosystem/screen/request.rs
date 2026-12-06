@@ -14,7 +14,7 @@ use carrova_transport::{Stream, TransportError};
 
 use super::live::Live;
 use super::table::{NewSession, Role, ScreenSessionId};
-use super::{DECODERS, MAX_SIZE, ScreenEvent, capture_failed, start_capture};
+use super::{MAX_SIZE, ScreenEvent, capture_failed, start_capture};
 use crate::cancel::Cancel;
 use crate::ecosystem::supervisor::Shared;
 use crate::error::{CoreError, Result};
@@ -106,7 +106,7 @@ impl Asking<'_> {
         let (codecs, max_size) = if self.push {
             (Vec::new(), None)
         } else {
-            (DECODERS.to_vec(), Some(MAX_SIZE))
+            (self.shared.decoders(), Some(MAX_SIZE))
         };
         let request = ScreenMsg::Request {
             kind: SessionKind::View,
@@ -145,7 +145,7 @@ impl Asking<'_> {
                 Err(e) => return Err(stop(&mut stream, capture_failed(&e), e.into())),
             }
         } else {
-            match codec.filter(|c| DECODERS.contains(c)) {
+            match codec.filter(|c| self.shared.decoders().contains(c)) {
                 Some(codec) => (codec, None),
                 None => {
                     let e = LinkError::Protocol("screen answer without a codec this side decodes");
@@ -157,6 +157,8 @@ impl Asking<'_> {
             shared: Arc::clone(self.shared),
             id: self.id,
             device: self.device,
+            generation: self.generation,
+            session,
             role: if self.push {
                 Role::Sharer
             } else {

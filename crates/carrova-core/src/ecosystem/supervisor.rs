@@ -18,7 +18,7 @@ use carrova_link::{
     send_handoff, send_ring,
 };
 use carrova_platform::phone::Note;
-use carrova_platform::{ClipContent, ClipKind, ClipboardWatch, Platform};
+use carrova_platform::{ClipContent, ClipKind, ClipboardWatch, Codec, Platform};
 use carrova_transport::Connection;
 
 use super::asks::{Answer, AskId, Asks};
@@ -31,7 +31,8 @@ use super::phone::settings::{self, PhoneSettings};
 use super::phone::{calls, mirror};
 use super::retry::Retries;
 use super::screen::{
-    self, ScreenSessionId, ScreenSessionView, ScreenSettings, Sessions, WhoCanAsk,
+    self, FrameOutcome, FrameSink, NoFrames, ScreenSessionId, ScreenSessionView, ScreenSettings,
+    Sessions, WhoCanAsk,
 };
 use super::{PolicyStore, dial};
 use crate::cancel::Cancel;
@@ -107,6 +108,10 @@ pub(super) struct Shared {
     screen: Mutex<ScreenSettings>,
     /// The screen sessions, pending and live.
     pub(super) screens: Sessions,
+    /// Where the frames this device views go.
+    pub(super) frames: Arc<dyn FrameSink>,
+    /// Codecs this device's viewer decodes, most preferred first.
+    decoders: Mutex<Vec<Codec>>,
     /// The phone forwarder's queue ([`give::run`]).
     pub(super) give: Sender<Job>,
     /// Fires on [`Supervisor::stop`]: every thread and connection ends.
@@ -149,6 +154,13 @@ impl Shared {
     /// Serialise call view changes with their emits (see `calls`).
     pub(super) fn call_views(&self) -> MutexGuard<'_, ()> {
         self.calls.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(super) fn decoders(&self) -> Vec<Codec> {
+        self.decoders
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     pub(super) fn screen_settings(&self) -> ScreenSettings {
@@ -260,11 +272,17 @@ impl Supervisor {
     /// The device key or known devices are unreadable, or the link
     /// listener could not bind.
     pub fn start(engine: Engine, source: Arc<dyn PeerSource>) -> Result<Self> {
-        Self::start_with(engine, source, SupervisorConfig::default())
+        Self::start_with(
+            engine,
+            source,
+            SupervisorConfig::default(),
+            Arc::new(NoFrames),
+        )
     }
 
     /// Start listening for links, dialling the devices `source` reports and
-    /// watching the clipboard (where the platform can).
+    /// watching the clipboard (where the platform can); the screens this
+    /// device views go to `frames`.
     ///
     /// # Errors
     ///
@@ -273,6 +291,7 @@ impl Supervisor {
         engine: Engine,
         source: Arc<dyn PeerSource>,
         config: SupervisorConfig,
+        frames: Arc<dyn FrameSink>,
     ) -> Result<Self> {
         let platform = Arc::clone(engine.platform());
         let key = Arc::new(KnownDevices::open(&*platform)?.device_key(&*platform)?);
@@ -294,6 +313,8 @@ impl Supervisor {
                 ScreenSettings::default()
             })),
             screens: Sessions::default(),
+            frames,
+            decoders: Mutex::new(screen::DEFAULT_DECODERS.to_vec()),
             give,
             stop: Cancel::default(),
             threads: Mutex::default(),
@@ -590,6 +611,31 @@ impl Supervisor {
         } else {
             Err(CoreError::ScreenEnded)
         }
+    }
+
+    /// The front-end is done with frame `seq` of viewed session `id`: the
+    /// sharer gets its answer (a credit back; a keyframe for a failed one,
+    /// at most one ask a second). A frame already given up is ignored.
+    ///
+    /// # Errors
+    ///
+    /// [`CoreError::ScreenEnded`] if this device views no session `id`.
+    pub fn frame_done(&self, id: ScreenSessionId, seq: u64, outcome: FrameOutcome) -> Result<()> {
+        if self.shared.screens.frame_done(id, seq, outcome) {
+            Ok(())
+        } else {
+            Err(CoreError::ScreenEnded)
+        }
+    }
+
+    /// The codecs this device's front-end decodes, most preferred first
+    /// (default VP8), for the sessions requested or accepted from now on.
+    pub fn set_decodable_codecs(&self, codecs: Vec<Codec>) {
+        *self
+            .shared
+            .decoders
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = codecs;
     }
 
     /// End every screen session and withdraw every request.

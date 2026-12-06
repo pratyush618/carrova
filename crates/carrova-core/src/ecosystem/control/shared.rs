@@ -8,7 +8,7 @@ use std::thread;
 use std::time::Duration;
 
 use super::{ControlError, SupervisorHandle, attach_or_start_with};
-use crate::ecosystem::{PeerSource, PresenceSource, SupervisorConfig};
+use crate::ecosystem::{FrameSink, NoFrames, PeerSource, PresenceSource, SupervisorConfig};
 use crate::engine::Engine;
 use crate::error::{CoreError, Result};
 use crate::session::{Event, EventSink};
@@ -25,6 +25,7 @@ pub struct SharedSupervisor {
     engine: Engine,
     source: Arc<dyn PeerSource>,
     config: SupervisorConfig,
+    frames: Arc<dyn FrameSink>,
     current: Mutex<Arc<SupervisorHandle>>,
 }
 
@@ -44,11 +45,12 @@ impl SharedSupervisor {
     /// As [`super::attach_or_start`].
     pub fn attach(engine: Engine) -> Result<Self> {
         let source = Arc::new(PresenceSource::new(Arc::clone(engine.platform())));
-        Self::attach_with(engine, source, SupervisorConfig::default())
+        let config = SupervisorConfig::default();
+        Self::attach_with(engine, source, config, Arc::new(NoFrames))
     }
 
     /// [`attach_or_start_with`], held: attaching again uses the same
-    /// `engine`, `source` and `config`.
+    /// `engine`, `source`, `config` and `frames`.
     ///
     /// # Errors
     ///
@@ -57,12 +59,19 @@ impl SharedSupervisor {
         engine: Engine,
         source: Arc<dyn PeerSource>,
         config: SupervisorConfig,
+        frames: Arc<dyn FrameSink>,
     ) -> Result<Self> {
-        let handle = attach_or_start_with(engine.clone(), Arc::clone(&source), config)?;
+        let handle = attach_or_start_with(
+            engine.clone(),
+            Arc::clone(&source),
+            config,
+            Arc::clone(&frames),
+        )?;
         Ok(Self {
             engine,
             source,
             config,
+            frames,
             current: Mutex::new(Arc::new(handle)),
         })
     }
@@ -112,8 +121,12 @@ impl SharedSupervisor {
     fn reattach(&self, failed: &Arc<SupervisorHandle>) -> Result<Arc<SupervisorHandle>> {
         let mut current = self.lock();
         if Arc::ptr_eq(&current, failed) {
-            let handle =
-                attach_or_start_with(self.engine.clone(), Arc::clone(&self.source), self.config)?;
+            let handle = attach_or_start_with(
+                self.engine.clone(),
+                Arc::clone(&self.source),
+                self.config,
+                Arc::clone(&self.frames),
+            )?;
             *current = Arc::new(handle);
         }
         Ok(Arc::clone(&current))

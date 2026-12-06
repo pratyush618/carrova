@@ -3,7 +3,9 @@
 //!
 //! Never logs frames, session ids or anything on screen.
 
+mod frames;
 mod live;
+mod rate;
 mod request;
 mod serve;
 mod settings;
@@ -14,6 +16,8 @@ use carrova_link::{PauseReason, StopReason};
 use carrova_platform::{CaptureRequest, Codec, PlatformError, ScreenCapture, Size};
 use serde::{Deserialize, Serialize};
 
+pub(crate) use frames::receive;
+pub use frames::{FrameOutcome, FrameSink, NoFrames};
 pub(crate) use request::request;
 pub(crate) use serve::serve;
 pub use settings::{ScreenSettings, WhoCanAsk};
@@ -47,9 +51,12 @@ pub enum ScreenEvent {
         role: Role,
         codec: Codec,
         /// The captured picture's size (sharer); the viewer learns it
-        /// with the video.
+        /// from [`Self::Resized`].
         size: Option<Size>,
     },
+    /// The viewer's picture has `size` from now on (sent before the first
+    /// frame and on every change, e.g. a rotated phone).
+    Resized { id: ScreenSessionId, size: Size },
     /// The sharer stopped sending frames for a while.
     Paused {
         id: ScreenSessionId,
@@ -70,10 +77,10 @@ pub enum ScreenEvent {
     },
 }
 
-/// Codecs this device's viewer decodes, most preferred first.
-// shortcut: the webview's VP8 baseline (spike S2); upgrade to what the
-// front-end reports (`VideoDecoder.isConfigSupported`) once it reports it.
-const DECODERS: [Codec; 1] = [Codec::Vp8];
+/// Codecs a viewer decodes until its front-end says
+/// ([`super::Supervisor::set_decodable_codecs`]): the webview's VP8
+/// baseline (spike S2).
+pub(super) const DEFAULT_DECODERS: [Codec; 1] = [Codec::Vp8];
 
 /// The largest picture a viewer asks for (long edge ≤ 1920 px).
 const MAX_SIZE: Size = Size { w: 1920, h: 1080 };

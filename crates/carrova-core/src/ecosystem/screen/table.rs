@@ -11,6 +11,8 @@ use carrova_crypto::identity::DeviceId;
 use carrova_link::{SessionId, SessionKind, StopReason};
 use serde::{Deserialize, Serialize};
 
+use super::frames::{FrameOutcome, Viewing};
+
 /// This device's handle of one screen session, for front-ends (events,
 /// [`super::super::Supervisor::stop_screen`]). Local only: never the wire's
 /// [`SessionId`].
@@ -78,6 +80,8 @@ struct Entry {
     live: Option<(Instant, u64)>,
     /// Why it was asked to end, once it was.
     stop: Option<StopReason>,
+    /// The frames this side views (a viewer).
+    viewing: Viewing,
 }
 
 /// Who a new session is with, and this side's part in it.
@@ -126,6 +130,7 @@ impl Sessions {
             session: None,
             live: None,
             stop: None,
+            viewing: Viewing::default(),
         });
         Some(id)
     }
@@ -157,6 +162,32 @@ impl Sessions {
     /// Why `id` was asked to end, once it was.
     pub(super) fn stopping(&self, id: ScreenSessionId) -> Option<StopReason> {
         self.lock().iter().find(|e| e.id == id).and_then(|e| e.stop)
+    }
+
+    /// Whether `id` still runs (and was not asked to end).
+    pub(super) fn running(&self, id: ScreenSessionId) -> bool {
+        self.lock().iter().any(|e| e.id == id && e.stop.is_none())
+    }
+
+    /// Run `f` on the frames viewer session `id` views; `None` if no such
+    /// session runs.
+    pub(super) fn viewing<R>(
+        &self,
+        id: ScreenSessionId,
+        f: impl FnOnce(&mut Viewing) -> R,
+    ) -> Option<R> {
+        let mut entries = self.lock();
+        let entry = entries
+            .iter_mut()
+            .find(|e| e.id == id && e.role == Role::Viewer && e.stop.is_none())?;
+        Some(f(&mut entry.viewing))
+    }
+
+    /// The front-end is done with frame `seq` of viewer session `id`;
+    /// `false` if no such session runs.
+    pub(crate) fn frame_done(&self, id: ScreenSessionId, seq: u64, outcome: FrameOutcome) -> bool {
+        let now = Instant::now();
+        self.viewing(id, |v| v.done(seq, outcome, now)).is_some()
     }
 
     /// Ask `id` to end for `reason`; `false` if it is gone.

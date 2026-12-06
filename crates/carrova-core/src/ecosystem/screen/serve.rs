@@ -17,7 +17,7 @@ use carrova_transport::Stream;
 
 use super::live::Live;
 use super::table::{NewSession, Role, ScreenSessionId};
-use super::{DECODERS, MAX_SIZE, WhoCanAsk, capture_failed, start_capture};
+use super::{MAX_SIZE, WhoCanAsk, capture_failed, start_capture};
 use crate::cancel::Cancel;
 use crate::ecosystem::asks::{Answer, AskKind};
 use crate::ecosystem::features::local;
@@ -85,11 +85,17 @@ pub(crate) fn serve(
     };
     let live = target.approve(id, &request, codec, &mut stream);
     match live {
-        Ok(Some(Approved { codec, capture })) => {
+        Ok(Some(Approved {
+            codec,
+            session,
+            capture,
+        })) => {
             Live {
                 shared: Arc::clone(shared),
                 id,
                 device,
+                generation,
+                session,
                 role,
                 codec,
                 closed: closed.clone(),
@@ -118,6 +124,8 @@ fn answer(stream: &mut Stream, answer: ScreenAnswer) -> Result<()> {
 struct Approved {
     /// The frames' codec.
     codec: Codec,
+    /// The wire's id.
+    session: SessionId,
     /// This screen's capture, if it is the one seen.
     capture: Option<Box<dyn ScreenCapture>>,
 }
@@ -193,6 +201,7 @@ impl Target<'_> {
         let mut session = [0; 16];
         getrandom::fill(&mut session).map_err(|_| CoreError::Random)?;
         let session = SessionId(session);
+        let decoders = self.shared.decoders();
         let accept = match codec {
             // A view: this screen is sent.
             Some(codec) => ScreenAnswer::Accept {
@@ -205,17 +214,18 @@ impl Target<'_> {
             None => ScreenAnswer::Accept {
                 session,
                 codec: None,
-                codecs: DECODERS.to_vec(),
+                codecs: decoders.clone(),
                 max_size: Some(MAX_SIZE),
             },
         };
         self.shared.screens.approved(id, session);
         answer(stream, accept)?;
         let Some(codec) = codec else {
-            // The sharer picks from `DECODERS`, one codec today; with more,
-            // the video's config (4.3) names the one picked.
+            // The sharer picks one of `decoders`: the video's config names
+            // it ([`super::FrameSink::config`]); this is the likeliest.
             return Ok(Some(Approved {
-                codec: DECODERS[0],
+                codec: decoders.first().copied().unwrap_or(Codec::Vp8),
+                session,
                 capture: None,
             }));
         };
@@ -223,6 +233,7 @@ impl Target<'_> {
         match start_capture(self.shared, codec, request.max_size) {
             Ok(capture) => Ok(Some(Approved {
                 codec,
+                session,
                 capture: Some(capture),
             })),
             Err(e) => {

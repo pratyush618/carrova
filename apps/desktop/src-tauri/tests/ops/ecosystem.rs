@@ -10,7 +10,7 @@ use std::time::Duration;
 use carrova_core::NullSink;
 use carrova_core::devices::{DeviceRecord, KnownDevices};
 use carrova_core::ecosystem::{
-    AskId, ClipSettings, PairInvite, PeerSource, PeerState, PolicyStore, SeenPeer,
+    AskId, ClipSettings, NoFrames, PairInvite, PeerSource, PeerState, PolicyStore, SeenPeer,
     SharedSupervisor, SupervisorConfig,
 };
 use carrova_core::{CoreError, Engine, Ticket};
@@ -67,7 +67,12 @@ fn hermetic(machine: &Machine) -> Result<SharedSupervisor, CoreError> {
         Vec::new(),
         Arc::new(NullSink),
     );
-    SharedSupervisor::attach_with(engine, Arc::new(Nobody), SupervisorConfig::default())
+    SharedSupervisor::attach_with(
+        engine,
+        Arc::new(Nobody),
+        SupervisorConfig::default(),
+        Arc::new(NoFrames),
+    )
 }
 
 /// `machine`'s state with its link supervisor serving it.

@@ -24,6 +24,7 @@ use carrova_link::{
     ActionResult, AppEntry, CallCommand, CallReply, Feature, FeatureState, NotifyAction,
     ReceivedClip, SmsReply, SmsRequest,
 };
+use carrova_platform::Codec;
 use carrova_platform::phone::Note;
 
 pub use client::ControlClient;
@@ -35,8 +36,9 @@ pub use wire::{ControlError, ControlRequest, ControlResponse, MAX_CONTROL_MESSAG
 #[cfg(doc)]
 use super::Supervisor;
 use super::{
-    Answer, AskId, ClipSettings, HandoffItem, LinkedPeer, PeerSource, PhoneSettings,
-    PresenceSource, ScreenSessionId, ScreenSessionView, ScreenSettings, SupervisorConfig,
+    Answer, AskId, ClipSettings, FrameOutcome, FrameSink, HandoffItem, LinkedPeer, NoFrames,
+    PeerSource, PhoneSettings, PresenceSource, ScreenSessionId, ScreenSessionView, ScreenSettings,
+    SupervisorConfig,
 };
 use crate::engine::Engine;
 use crate::error::Result;
@@ -372,6 +374,24 @@ impl SupervisorHandle {
         }
     }
 
+    /// [`Supervisor::frame_done`].
+    ///
+    /// # Errors
+    ///
+    /// As [`Supervisor::frame_done`], or the control socket failed.
+    pub fn frame_done(&self, id: ScreenSessionId, seq: u64, outcome: FrameOutcome) -> Result<()> {
+        self.done(ControlRequest::FrameDone(id, seq, outcome))
+    }
+
+    /// [`Supervisor::set_decodable_codecs`].
+    ///
+    /// # Errors
+    ///
+    /// The control socket failed.
+    pub fn set_decodable_codecs(&self, codecs: Vec<Codec>) -> Result<()> {
+        self.done(ControlRequest::SetDecodableCodecs(codecs))
+    }
+
     /// The supervisor's events from now on (besides the engine's sink of
     /// the process running it). The receiver ends when it stops, or once
     /// it falls more than 1024 events behind.
@@ -394,12 +414,18 @@ impl SupervisorHandle {
 /// As [`attach_or_start_with`].
 pub fn attach_or_start(engine: Engine) -> Result<SupervisorHandle> {
     let source = Arc::new(PresenceSource::new(Arc::clone(engine.platform())));
-    attach_or_start_with(engine, source, SupervisorConfig::default())
+    attach_or_start_with(
+        engine,
+        source,
+        SupervisorConfig::default(),
+        Arc::new(NoFrames),
+    )
 }
 
 /// Attach to the user's supervisor, or, if no process runs one, start it
-/// here with `source` and `config` and serve it (where the OS has local
-/// sockets).
+/// here with `source`, `config` and `frames` and serve it (where the OS has
+/// local sockets). Viewed frames reach `frames` only in the process that
+/// hosts the supervisor.
 ///
 /// # Errors
 ///
@@ -409,6 +435,7 @@ pub fn attach_or_start_with(
     engine: Engine,
     source: Arc<dyn PeerSource>,
     config: SupervisorConfig,
+    frames: Arc<dyn FrameSink>,
 ) -> Result<SupervisorHandle> {
     let platform = Arc::clone(engine.platform());
     let dir = platform.state_dir()?;
@@ -420,7 +447,8 @@ pub fn attach_or_start_with(
     let started = Instant::now();
     loop {
         if let Some(lock) = platform.try_lock_exclusive(&dir.join(LOCK_FILE))? {
-            return ControlServer::start(engine, source, config, lock).map(SupervisorHandle::Local);
+            return ControlServer::start(engine, source, config, frames, lock)
+                .map(SupervisorHandle::Local);
         }
         match ControlClient::connect(&platform) {
             Ok(client) => return Ok(SupervisorHandle::Remote(client)),
