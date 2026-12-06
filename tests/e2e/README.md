@@ -5,6 +5,7 @@
 | Archive migration (Docker) | `just e2e` → `run.sh` | export → import between clean Ubuntu containers, rollback, forced mid-apply failure |
 | Cross-OS restore (Docker) | `just e2e --cross-os` → `cross-os.sh` | Linux archive restored onto fake Windows/macOS layouts: paths, dry run, rollback, same-OS block |
 | LAN migration (Docker) | `just e2e --lan` → `lan.sh` | pairing, interruption + resume, rollback over a Docker network |
+| Screen sessions (Docker) | `just e2e --screen` → `screen.sh` | a view over the real link (fake capture): config first, frames in order, CLI `link status` / `screen stop`, end reasons, `screen=off` refusal |
 | Real desktop app | `just e2e-app` → `apps/desktop/e2e-app/run.sh` | the built app starts and its bridge answers |
 | Recipe bundle update | `just e2e-bundle` → `bundle/run.sh` | a new recipe reaches an installed `carrova` without rebuilding it |
 
@@ -33,6 +34,32 @@ Per OS it asserts:
 permission model are faked; the files land on the container's Linux
 filesystem, not NTFS/APFS (no ACLs, case-insensitivity, reserved names,
 path-length limits). The real-hardware gate is still required.
+
+## Screen sessions (`screen.sh`)
+
+Two containers on a private Docker network. The sharer runs
+`cargo xtask screen-probe serve`: it offers a pair-only code, then hosts the
+link supervisor with screen sessions on and the fake capture
+(`FakePlatform`, numbered VP8 frames, no display). The probe lives in
+xtask behind its cargo feature `screen-probe` (off by default), so no
+shipped binary can serve screen sessions headless or link the fake. The
+viewer pairs with the real CLI, then `screen-probe view <device>` hosts its
+supervisor with a counting frame sink that acks every frame `Decoded` and
+prints one JSON summary. QUIC, the `Screen`/`Video` lanes, credits and rate
+control are the real ones.
+
+1. Sharer `screen=on` (no ask): the sharer's `carrova link status` shows
+   the session, `carrova screen stop` ends it; the viewer saw a VP8 config
+   before the first frame, ≥ 30 frames in order, ≥ 1 keyframe, and both
+   sides report the end with reason `User`.
+2. Sharer `screen=off`: a new view request is refused (the viewer knows the
+   sharer's policy from the link and refuses before asking).
+
+Only counts, order and reasons are asserted; frames are never written to
+a file or a log.
+
+**Limit:** no real capture or encoder (portal, PipeWire, X11, libvpx); the
+hardware checklist covers those.
 
 ## Real desktop app (`apps/desktop/e2e-app/`)
 

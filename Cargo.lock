@@ -7683,6 +7683,7 @@ version = "0.3.1"
 dependencies = [
  "anyhow",
  "carrova-bundle",
+ "carrova-core",
  "carrova-crypto",
  "carrova-platform",
  "clap",

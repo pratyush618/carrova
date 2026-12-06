@@ -130,6 +130,8 @@ ci-portable: lint build test fixtures
 # Docker network migrate over LAN (pairing, interruption + resume, rollback).
 # `just e2e --link`: two containers pair and send a file over a link (clipboard and
 # Handoff are covered by in-process tests; see tests/e2e/link.sh).
+# `just e2e --screen`: two containers pair; one views the other's fake screen over
+# the link, the sharer's CLI stops it, then `screen=off` refuses (see tests/e2e/screen.sh).
 # `just e2e --cross-os`: restore onto fake Windows/macOS layouts (see tests/e2e/README.md).
 e2e *args:
     tests/e2e/run.sh {{args}}

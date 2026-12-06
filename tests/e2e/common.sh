@@ -1,4 +1,4 @@
-# Shared by run.sh (archive e2e), cross-os.sh and lan.sh (LAN e2e): build,
+# Shared by run.sh (archive e2e), cross-os.sh, lan.sh, link.sh and screen.sh: build,
 # work dir, the selection the e2e flavours migrate and the container runner.
 # Sourced, not executed.
 # shellcheck shell=bash disable=SC2034 # variables are used by the sourcing scripts
@@ -6,6 +6,8 @@
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
 image=carrova-e2e:ubuntu-24.04
+# Where cargo puts the binaries the containers mount.
+target="${CARGO_TARGET_DIR:-$repo/target}"
 
 # Sender selection on top of the suggested preset: the SSH keys are
 # sensitive, so they are ticked and confirmed explicitly.
@@ -25,7 +27,7 @@ e2e_setup() {
   docker build -q -t "$image" "$here" >/dev/null
   work="$(mktemp -d)"
   mkdir -p "$work/bin" "$work/out"
-  cp "$repo/target/debug/carrova" "$work/bin/"
+  cp "$target/debug/carrova" "$work/bin/"
   chmod -R a+rwX "$work"
 }
 
