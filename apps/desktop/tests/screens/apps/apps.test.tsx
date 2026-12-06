@@ -19,25 +19,25 @@ const catalogOn = (): CatalogIntents => ({
 });
 
 describe('Apps', () => {
-  it('rows show only exceptions', () => {
+  it('apps found here come first, each card saying how much moves', () => {
     renderScreen(<AppsScreen model={catalogAll} on={catalogOn()} />);
+    const [found] = screen.getAllByRole('heading', { level: 2 });
+    expect(found).toHaveTextContent('Found on this computer5');
     const git = screen.getByRole('button', { name: /Git/ });
-    expect(within(git).queryByText(/here/i)).not.toBeInTheDocument();
-    expect(
-      within(screen.getByRole('button', { name: /tmux/ })).getByText('Not here'),
-    ).toBeVisible();
+    expect(git).toHaveTextContent('Global config, ignore and attributes, and stored credentials.');
+    expect(git).toHaveTextContent('2 items move · 1 sensitive');
     expect(
       within(screen.getByRole('button', { name: /Neovim/ })).getByText('Community'),
     ).toBeVisible();
     expect(within(git).queryByText('Verified')).not.toBeInTheDocument();
   });
 
-  it('category count appears once', () => {
+  it('category count appears once, and only categories offer Show all', () => {
     renderScreen(<AppsScreen model={catalogAll} on={catalogOn()} />);
     const heading = screen.getByRole('heading', { name: /Developer tools/ });
-    expect(heading).toHaveTextContent('41');
+    expect(heading).toHaveTextContent('36');
     const more = screen.getAllByRole('button', { name: 'Show all' });
-    expect(more.length).toBeGreaterThan(0);
+    expect(more).toHaveLength(2);
     for (const button of more) expect(button).not.toHaveTextContent(/\d/);
   });
 

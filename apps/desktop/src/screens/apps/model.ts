@@ -9,12 +9,18 @@ export interface CatalogEntry extends AppRef {
   readonly tier: Tier;
   /** Detected on this computer. */
   readonly here: boolean;
+  /** One line on what the recipe covers. */
+  readonly description: string;
+  /** Items that move by default or when asked (sensitive ones included). */
+  readonly moves: number;
+  /** Of those, the sensitive ones (asked first). */
+  readonly sensitive: number;
 }
 
 /** One category of the list: its first rows, and how many apps it holds in all. */
 export interface CatalogGroup {
-  /** Recipe category id (`dev-tools`). */
-  readonly category: string;
+  /** Recipe category id (`dev-tools`); `null` = every app found on this computer. */
+  readonly category: string | null;
   readonly total: number;
   readonly shown: readonly CatalogEntry[];
 }
@@ -26,8 +32,7 @@ export interface RecipeItem {
 }
 
 /** The selected app: what its recipe moves and what it leaves out. */
-export interface CatalogDetail extends CatalogEntry {
-  readonly description: string;
+export interface CatalogDetail extends Omit<CatalogEntry, 'moves'> {
   readonly moves: readonly RecipeItem[];
   readonly leftOut: readonly RecipeItem[];
 }

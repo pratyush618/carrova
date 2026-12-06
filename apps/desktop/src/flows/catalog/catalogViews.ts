@@ -12,8 +12,8 @@ import { visibleEntries } from '../../screens/apps/visibleEntries';
 import type { HubStatus } from '../../ui';
 import { appRef } from '../shared/paths';
 
-/** Rows a category shows before "Show all". */
-const ROWS_SHOWN = 5;
+/** Cards a category shows before "Show all" (two rows on a wide window). */
+const ROWS_SHOWN = 8;
 
 /** UI-only state of the catalogue page. */
 export interface CatalogUi {
@@ -25,44 +25,60 @@ export interface CatalogUi {
   readonly expanded: readonly string[];
 }
 
-const entry = (e: EngineCatalogEntry): CatalogEntry => ({
-  ...appRef(e.id, e.name),
-  tier: e.tier,
-  here: e.detected,
-});
-
 function itemTag(item: EngineCatalogEntry['items'][number]): RecipeItem['tag'] {
   if (item.unmovable) return 'unmovable';
   if (item.sensitive) return 'sensitive';
   return item.default ? 'suggested' : null;
 }
 
+const movesItem = (tag: RecipeItem['tag']) => tag === 'suggested' || tag === 'sensitive';
+
+const entry = (e: EngineCatalogEntry): CatalogEntry => {
+  const tags = e.items.map(itemTag);
+  return {
+    ...appRef(e.id, e.name),
+    tier: e.tier,
+    here: e.detected,
+    description: e.description,
+    moves: tags.filter(movesItem).length,
+    sensitive: tags.filter((tag) => tag === 'sensitive').length,
+  };
+};
+
 /** An app's items: suggested and sensitive ones move; the rest are left out. */
 function detail(e: EngineCatalogEntry): CatalogDetail {
   const items = e.items.map((item) => ({ id: item.id, label: item.label, tag: itemTag(item) }));
-  const moves = (item: RecipeItem) => item.tag === 'suggested' || item.tag === 'sensitive';
   return {
     ...entry(e),
-    description: e.description,
-    moves: items.filter(moves),
-    leftOut: items.filter((item) => !moves(item)),
+    moves: items.filter((item) => movesItem(item.tag)),
+    leftOut: items.filter((item) => !movesItem(item.tag)),
   };
 }
 
-/** Matching apps by category, in the order categories first appear. A search lists every match. */
+/**
+ * Matching apps: every one found on this computer first, then the others by
+ * category, in the order categories first appear. A search lists every match.
+ */
 function groups(entries: readonly EngineCatalogEntry[], ui: CatalogUi): CatalogGroup[] {
+  const visible = visibleEntries(entries, ui.filter, ui.query);
+  const found = visible.filter((e) => e.detected);
   const byCategory = new Map<string, EngineCatalogEntry[]>();
-  for (const e of visibleEntries(entries, ui.filter, ui.query)) {
+  for (const e of visible.filter((e) => !e.detected)) {
     byCategory.set(e.category, [...(byCategory.get(e.category) ?? []), e]);
   }
   const everything = ui.query.trim() !== '';
-  return [...byCategory].map(([category, all]) => ({
-    category,
-    total: all.length,
-    shown: (everything || ui.expanded.includes(category) ? all : all.slice(0, ROWS_SHOWN)).map(
-      entry,
-    ),
-  }));
+  const here: CatalogGroup[] =
+    found.length > 0 ? [{ category: null, total: found.length, shown: found.map(entry) }] : [];
+  return [
+    ...here,
+    ...[...byCategory].map(([category, all]) => ({
+      category,
+      total: all.length,
+      shown: (everything || ui.expanded.includes(category) ? all : all.slice(0, ROWS_SHOWN)).map(
+        entry,
+      ),
+    })),
+  ];
 }
 
 /** The catalogue list and detail, with the bundle's build time when it came signed. */
