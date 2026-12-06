@@ -173,6 +173,34 @@ fn devices_features_sets_notifications() {
 }
 
 #[test]
+fn features_accepts_screen_and_input() {
+    let Some(user) = User::new() else { return };
+    let desk = Fingerprint::of(&user.remember(1, "Desk")).to_string();
+
+    for setting in [
+        "screen=ask",
+        "screen=on",
+        "screen=off",
+        "input=ask",
+        "input=off",
+    ] {
+        user.ok(&["devices", "features", &desk, setting]);
+    }
+}
+
+#[test]
+fn features_rejects_input_on() {
+    let Some(user) = User::new() else { return };
+    let desk = Fingerprint::of(&user.remember(1, "Desk")).to_string();
+
+    let out = user.carrova(&["devices", "features", &desk, "input=on"]);
+
+    assert!(!out.status.success());
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("not valid for feature Input"), "{stderr}");
+}
+
+#[test]
 fn features_bad_pair_exit_2() {
     let Some(user) = User::new() else { return };
     let desk = Fingerprint::of(&user.remember(1, "Desk")).to_string();
