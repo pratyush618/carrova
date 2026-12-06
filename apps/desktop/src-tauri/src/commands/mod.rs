@@ -14,6 +14,7 @@ pub mod phone;
 pub mod receive;
 pub mod recipes;
 pub mod reports;
+pub mod screen;
 pub mod send;
 pub mod sessions;
 pub mod settings;

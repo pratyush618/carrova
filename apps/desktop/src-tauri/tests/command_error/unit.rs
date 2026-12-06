@@ -43,6 +43,21 @@ fn engine_errors_take_the_engine_class_and_hint() {
 }
 
 #[test]
+fn screen_refusals_take_their_own_codes() {
+    for (error, code) in [
+        (CoreError::ScreenBusy, ErrorCode::ScreenBusy),
+        (CoreError::PeerTooOld, ErrorCode::PeerTooOld),
+        (CoreError::ScreenUnavailable, ErrorCode::ScreenUnavailable),
+        (CoreError::ScreenEnded, ErrorCode::ScreenEnded),
+    ] {
+        let text = error.to_string();
+        let mapped = CommandError::from(error);
+        assert_eq!(mapped.bridge().code, code, "{text}");
+        assert_eq!(mapped.bridge().message, text);
+    }
+}
+
+#[test]
 fn connecting_takes_the_connecting_class() {
     for error in engine_errors() {
         let class = error.class_when_connecting();
