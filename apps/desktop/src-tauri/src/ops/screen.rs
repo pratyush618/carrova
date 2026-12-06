@@ -1,14 +1,13 @@
 //! Screen sessions: ask to see a linked device's screen or show this one,
 //! stop them, and the share bar's, device page's and end note's views.
-//! Sessions run only in the supervisor this app hosts (it shows the
-//! indicator); their events reach the UI as [`ScreenEvent`]s of the
-//! link session.
+//! They go through the [`SupervisorHandle`], wherever the supervisor runs
+//! (one that cannot show the indicator refuses them); their events reach
+//! the UI as [`ScreenEvent`]s of the link session.
 //!
 //! [`ScreenEvent`]: carrova_core::ecosystem::ScreenEvent
 
-use carrova_core::CoreError;
 use carrova_core::ecosystem::{
-    FrameOutcome, Role, ScreenSessionId, ScreenSettings, Supervisor, SupervisorHandle,
+    FrameOutcome, Role, ScreenSessionId, ScreenSettings, SupervisorHandle,
 };
 use carrova_crypto::identity::DeviceId;
 use carrova_link::StopReason;
@@ -21,39 +20,29 @@ use crate::command_error::CommandError;
 use crate::ops::ecosystem::with_link;
 use crate::state::AppState;
 
-/// The supervisor running in this process: screen sessions need the app
-/// that shows their indicator, so one served elsewhere (`carrova link
-/// serve`) runs none.
-fn hosted(link: &SupervisorHandle) -> Result<&Supervisor, CoreError> {
-    match link {
-        SupervisorHandle::Local(server) => Ok(server.supervisor()),
-        SupervisorHandle::Remote(_) => Err(CoreError::ScreenUnavailable),
-    }
-}
-
 /// Ask to see `device`'s screen here; resolves once it is accepted (the
-/// session then runs).
+/// session then runs). Waits up to the ask's 90 s off the async runtime.
 ///
 /// # Errors
 ///
-/// As [`Supervisor::view_screen`].
+/// As [`SupervisorHandle::view_screen`].
 pub async fn screen_view(
     state: &AppState,
     device: DeviceId,
 ) -> Result<ScreenSessionId, CommandError> {
-    with_link(state, move |link| hosted(link)?.view_screen(&device)).await
+    with_link(state, move |link| link.view_screen(&device)).await
 }
 
 /// Ask to show this screen on `device`; as [`screen_view`].
 ///
 /// # Errors
 ///
-/// As [`Supervisor::share_screen`].
+/// As [`SupervisorHandle::share_screen`].
 pub async fn screen_share(
     state: &AppState,
     device: DeviceId,
 ) -> Result<ScreenSessionId, CommandError> {
-    with_link(state, move |link| hosted(link)?.share_screen(&device)).await
+    with_link(state, move |link| link.share_screen(&device)).await
 }
 
 /// End session `id`, or withdraw its request.
