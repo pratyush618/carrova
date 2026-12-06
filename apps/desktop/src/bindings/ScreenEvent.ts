@@ -17,6 +17,6 @@ export type ScreenEvent = { "kind": "requested", id: ScreenSessionId, device: st
 push: boolean, } | { "kind": "live", id: ScreenSessionId, device: string, role: ScreenRole, codec: Codec, 
 /**
  * The captured picture's size (sharer); the viewer learns it
- * with the video.
+ * from [`Self::Resized`].
  */
-size: Size | null, } | { "kind": "paused", id: ScreenSessionId, reason: ScreenPauseReason, } | { "kind": "resumed", id: ScreenSessionId, } | { "kind": "quality", id: ScreenSessionId, slow: boolean, } | { "kind": "ended", id: ScreenSessionId, device: string, role: ScreenRole, seconds: number, reason: StopReason, };
+size: Size | null, } | { "kind": "resized", id: ScreenSessionId, size: Size, } | { "kind": "paused", id: ScreenSessionId, reason: ScreenPauseReason, } | { "kind": "resumed", id: ScreenSessionId, } | { "kind": "quality", id: ScreenSessionId, slow: boolean, } | { "kind": "ended", id: ScreenSessionId, device: string, role: ScreenRole, seconds: number, reason: StopReason, };
