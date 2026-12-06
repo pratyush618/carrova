@@ -31,3 +31,22 @@ export function consoleErrors(page: Page): string[] {
   page.on('pageerror', (err) => errors.push(err.message));
   return errors;
 }
+
+/** Nothing on screen reaches past the viewport's right edge (a page pushed sideways on a phone). */
+export async function expectNoSidewaysOverflow(page: Page, step: string): Promise<void> {
+  const past = await page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const describe = (e: Element) =>
+      `${e.tagName.toLowerCase()}${e.classList.length ? `.${[...e.classList].join('.')}` : ''}`;
+    return [...document.querySelectorAll('body *')]
+      .filter((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && r.right > width + 1;
+      })
+      .map(
+        (e) =>
+          `${describe(e)} ends at ${String(Math.round(e.getBoundingClientRect().right))} > ${String(width)}`,
+      );
+  });
+  expect.soft(past, step).toEqual([]);
+}

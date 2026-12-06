@@ -64,6 +64,46 @@
   font-size: var(--t-sm);
 }
 
+/* Its own window is sized to the bar: fill it edge to edge, on one line each. */
+.s-sharebar--window {
+  inset: 0;
+  translate: none;
+  max-inline-size: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.s-sharebar--window .s-sharebar__text {
+  flex: 1;
+  min-inline-size: 0;
+  white-space: nowrap;
+}
+
+.s-sharebar--window .s-sharebar__text {
+  overflow: hidden;
+}
+
+/* A long name is cut; the paused state or timer after it always shows. */
+.s-sharebar--window .s-sharebar__line,
+.s-sharebar--window .s-sharebar__line [role='status'] {
+  display: flex;
+  min-inline-size: 0;
+}
+
+.s-sharebar--window .s-sharebar__line b,
+.s-sharebar--window .s-sharebar__note {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.s-sharebar--window .s-sharebar__state,
+.s-sharebar--window .s-sharebar__timer {
+  flex: none;
+  white-space: pre;
+}
+
 .s-sharebar__rec {
   flex: none;
   inline-size: 10px;

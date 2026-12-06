@@ -9,6 +9,8 @@
 
 .p-window__base {
   display: grid;
+  /* minmax(0, …): a page never widens the window past its own width (phones). */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   block-size: 100%;
   min-block-size: 0;

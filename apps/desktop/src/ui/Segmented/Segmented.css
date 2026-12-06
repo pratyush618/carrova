@@ -1,5 +1,8 @@
 .p-seg {
   display: inline-flex;
+  /* Options wrap to a second line rather than push a narrow page sideways. */
+  flex-wrap: wrap;
+  max-inline-size: 100%;
   padding: 3px;
   gap: 2px;
   border-radius: 10px;
