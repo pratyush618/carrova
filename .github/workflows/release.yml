@@ -162,6 +162,18 @@ jobs:
       - name: Pin shipped recipe bundle
         shell: bash
         run: echo "CARROVA_SHIPPED_INDEX_HASH=$(cargo xtask bundle pin --dir dist/recipes)" >> "$GITHUB_ENV"
+      # Link libvpx (screen sharing) statically: Ubuntu releases ship
+      # different sonames (22.04: libvpx7, 24.04: libvpx9), so a dynamic
+      # link would tie the .deb to the build host's release.
+      - name: Static libvpx
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          {
+            echo "VPX_LIB_DIR=/usr/lib/$(gcc -dumpmachine)"
+            echo "VPX_VERSION=$(pkg-config --modversion vpx)"
+            echo "VPX_STATIC=1"
+          } >> "$GITHUB_ENV"
 
       # OS signing is optional: each block runs only when its secrets exist, so
       # forks and pre-certificate releases still build (unsigned) packages.
