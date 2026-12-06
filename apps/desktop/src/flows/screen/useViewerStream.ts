@@ -1,7 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react';
 import type { ScreenSessionId } from '../../bindings/ScreenSessionId';
 import type { CarrovaPort } from '../../engine/types';
-import type { FrameOutcome } from '../../ipc/port';
+import type { FrameOutcome } from '../../bindings/FrameOutcome';
 import { createDecoder, parseMessage, type DecodeOutcome } from '../../screens/screen/decoder';
 
 /** A decoder outcome as the engine takes it back. */
