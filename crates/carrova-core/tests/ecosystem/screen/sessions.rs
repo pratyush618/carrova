@@ -21,7 +21,7 @@ use carrova_link::{
     open_lane_for, recv_screen, send_policy, send_screen,
 };
 use carrova_platform::fake::CaptureEvent;
-use carrova_platform::{Codec, ScreenLock};
+use carrova_platform::{Codec, ScreenLock, Size};
 use carrova_transport::{Connection, Stream};
 
 use crate::supervisor::device::{Device, T, fast, pair, wait_until};
@@ -420,12 +420,21 @@ fn raw_viewer(screen: FeatureState) -> (Device, Device, Supervisor, Connection) 
 }
 
 fn request(stream: &mut Stream, kind: SessionKind, push: bool) -> ScreenAnswer {
+    request_sized(stream, kind, push, None)
+}
+
+fn request_sized(
+    stream: &mut Stream,
+    kind: SessionKind,
+    push: bool,
+    max_size: Option<Size>,
+) -> ScreenAnswer {
     let codecs = if push { vec![] } else { vec![Codec::Vp8] };
     let request = ScreenMsg::Request {
         kind,
         push,
         codecs,
-        max_size: None,
+        max_size,
     };
     send_screen(stream, &request).unwrap();
     loop {
@@ -492,6 +501,19 @@ fn os_prompt_denied_stops_os_denied() {
         "no indicator: nothing shared"
     );
     assert!(l.sh.screen_sessions().is_empty());
+}
+
+#[test]
+fn peer_max_size_capped_at_1920() {
+    let (_low, high, _sh, conn) = raw_viewer(FeatureState::On);
+    let mut lane = open_lane(&conn, LaneKind::Screen).unwrap();
+    let huge = Size { w: 7680, h: 4320 };
+
+    let answer = request_sized(&mut lane, SessionKind::View, false, Some(huge));
+
+    assert!(matches!(answer, ScreenAnswer::Accept { .. }), "{answer:?}");
+    let size = high.platform.inner.capture_size();
+    assert!(size.w <= 1920 && size.h <= 1920, "{size:?}");
 }
 
 #[test]

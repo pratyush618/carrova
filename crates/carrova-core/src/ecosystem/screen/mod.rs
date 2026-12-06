@@ -88,6 +88,9 @@ pub(super) const DEFAULT_DECODERS: [Codec; 1] = [Codec::Vp8];
 /// The largest picture a viewer asks for (long edge ≤ 1920 px).
 const MAX_SIZE: Size = Size { w: 1920, h: 1080 };
 
+/// The longest edge captured, whatever the peer asks for.
+const MAX_EDGE: u32 = 1920;
+
 /// Start capturing this screen for `device` in `codec`, at most
 /// `max_size` (the OS may ask its user first, unless the saved portal
 /// token lets it skip that). A new token is kept while some device may
@@ -106,7 +109,11 @@ fn start_capture(
     let platform = &**shared.platform();
     let restore_token = token::load(platform);
     let capture = platform.start_screen_capture(&CaptureRequest {
-        max_size: max_size.unwrap_or(MAX_SIZE),
+        // The peer's size is untrusted: cap each edge (portrait stays portrait).
+        max_size: max_size.map_or(MAX_SIZE, |s| Size {
+            w: s.w.clamp(1, MAX_EDGE),
+            h: s.h.clamp(1, MAX_EDGE),
+        }),
         codecs: vec![codec],
         restore_token: restore_token.clone(),
         peer,

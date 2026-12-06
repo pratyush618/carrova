@@ -191,6 +191,12 @@ impl FakePlatform {
         self.screen.state().events.clone()
     }
 
+    /// The running capture's size (the largest it was asked for).
+    #[must_use]
+    pub fn capture_size(&self) -> Size {
+        self.screen.state().size
+    }
+
     /// Pretend the shared screen now has `size`: the running capture's
     /// config changes and its next frame is a key.
     pub fn resize_capture(&self, size: Size) {
