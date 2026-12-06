@@ -28,8 +28,8 @@ pub const SHAREBAR_WINDOW: &str = "sharebar";
 /// Label prefix of a viewer window, before its session's id.
 const VIEWER_PREFIX: &str = "viewer-";
 
-/// The share bar's size (logical px): its pill and the margin around it.
-const SHAREBAR_SIZE: (f64, f64) = (520.0, 64.0);
+/// The share bar's size (logical px): the bar fills its window.
+const SHAREBAR_SIZE: (f64, f64) = (560.0, 56.0);
 
 /// What a screen event does to the windows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -210,6 +210,9 @@ fn open_sharebar(app: &AppHandle) -> tauri::Result<()> {
         WebviewWindowBuilder::new(app, SHAREBAR_WINDOW, WebviewUrl::App("index.html".into()))
             .title("Carrova")
             .inner_size(width, height)
+            // Pinned both ways: GTK otherwise grows an undecorated window to its minimum (~200 px).
+            .min_inner_size(width, height)
+            .max_inner_size(width, height)
             .resizable(false)
             .decorations(false)
             .always_on_top(true)
