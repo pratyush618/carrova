@@ -13,6 +13,8 @@ export const screen = {
   asking: {
     view: 'Waiting for {{name}}. Someone there needs to allow it.',
     share: '{{name}} asks its user before it shows your screen.',
+    /** A phone's share: after the computer's yes, Android's own prompt (MediaProjection). */
+    sharePhone: '{{name}} asks its user first. Then Android asks you to start sharing.',
     cancel: 'Cancel',
   },
   viewer: {
@@ -26,7 +28,7 @@ export const screen = {
   },
   bar: {
     viewing: '{{name}} is viewing this screen',
-    paused: 'Paused while this computer is locked',
+    paused: 'Paused while this screen is locked',
     stop: 'Stop',
     /** The one-line note as the share starts (`ShareNote`). */
     note: {
@@ -47,7 +49,7 @@ export const screen = {
       stopped: 'Nothing is recorded or kept.',
       policy: 'Screen sharing was turned off.',
       locked: 'The screen locked.',
-      system: 'The desktop ended the share.',
+      system: 'The system ended the share.',
       failed: 'The connection broke.',
     },
   },

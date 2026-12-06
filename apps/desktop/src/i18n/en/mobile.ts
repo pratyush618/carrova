@@ -213,6 +213,13 @@ export const mobile = {
     mobileDataOn: 'On: updates download on any network',
     mobileDataOff: 'Off: updates wait for Wi-Fi',
   },
+  /** Settings › Screen sharing, as the phone words what it cannot switch off. */
+  screen: {
+    bar: 'Sharing indicator',
+    barSub:
+      "Carrova's bar shows while anyone watches. Android shows its own chip too. Neither can be hidden.",
+    lockSub: 'Locking this phone pauses every share until you unlock.',
+  },
   update: {
     title: 'Update',
     head: 'Carrova {{version}}',

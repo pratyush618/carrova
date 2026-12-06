@@ -4,19 +4,21 @@ import { errorText } from '../engine/errors';
 import { usePort } from '../engine/port';
 import type { VisibilityChoice } from '../engine/types';
 import { useClipSettings } from '../flows/ecosystem/useClipSettings';
+import { useScreenSettings } from '../flows/screen/useScreenSettings';
 import { current } from '../flows/remote';
 import { useFormat } from '../i18n/useFormat';
 import { VISIBILITY_CHOICES, VISIBILITY_KEY } from '../screens/nearby/model';
 import { deviceIcon } from '../screens/devices/model';
 import { ClipboardGroup } from '../screens/settings/EcosystemGroups';
 import { Group } from '../screens/settings/Group';
+import { ScreenGroup } from '../screens/settings/ScreenGroup';
 import { AppGlyph, Button, Icon, LinkRow, Row, Segmented, Toggle } from '../ui';
 import { PhonePage } from './PhonePage';
 import '../screens/settings/settings.css';
 
 /**
- * The phone's Settings: this phone, its computers, the clipboard, app
- * updates (from GitHub releases) and About.
+ * The phone's Settings: this phone, its computers, the clipboard, screen
+ * sharing, app updates (from GitHub releases) and About.
  */
 export function PhoneSettings({
   on,
@@ -31,7 +33,9 @@ export function PhoneSettings({
 }) {
   const { t } = useTranslation();
   const { devices, linked, settings } = useControllers();
-  const { clip, setClip, failed } = useClipSettings(usePort());
+  const port = usePort();
+  const { clip, setClip, failed } = useClipSettings(port);
+  const screen = useScreenSettings(port);
   const about = settings.about;
   const visibility = devices.visibility?.choice ?? null;
   return (
@@ -75,6 +79,10 @@ export function PhoneSettings({
         clip={clip}
         clipFailed={failed}
         on={{ onClip: setClip, onClipHistory: on.onActivity }}
+      />
+      <ScreenGroup
+        phone
+        screen={{ settings: screen.screen, failed: screen.failed, onChange: screen.setScreen }}
       />
       <UpdatesGroup onUpdate={on.onUpdate} />
       <Group title={t('mobile.settings.about')}>

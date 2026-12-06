@@ -28,7 +28,7 @@ describe('ShareBar', () => {
 
   it('says it is paused while locked, and what protected apps show', () => {
     renderScreen(<ShareBar bar={{ ...bar, paused: true, note: 'protected' }} onStop={vi.fn()} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Paused while this computer is locked');
+    expect(screen.getByRole('status')).toHaveTextContent('Paused while this screen is locked');
     expect(screen.queryByText(/03:10/)).not.toBeInTheDocument();
     expect(
       screen.getByText('Apps that protect their content show black to Pixel 8.'),

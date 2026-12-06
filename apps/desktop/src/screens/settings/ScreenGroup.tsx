@@ -24,9 +24,16 @@ export interface ScreenSettingsProps {
 
 /**
  * Who may ask to see this screen and how new links start, then the two
- * rules that are stated, not switched (the bar, pausing while locked).
+ * rules that are stated, not switched (the bar, pausing while locked),
+ * worded for a phone with `phone`.
  */
-export function ScreenGroup({ screen }: { readonly screen?: ScreenSettingsProps | undefined }) {
+export function ScreenGroup({
+  screen,
+  phone = false,
+}: {
+  readonly screen?: ScreenSettingsProps | undefined;
+  readonly phone?: boolean;
+}) {
   const { t } = useTranslation();
   if (screen === undefined) return null;
   const { settings, onChange } = screen;
@@ -69,13 +76,13 @@ export function ScreenGroup({ screen }: { readonly screen?: ScreenSettingsProps 
           </>
         )}
         <Row
-          title={t(ROW_TITLE.screenBar)}
-          sub={t('screen.settings.barSub')}
+          title={t(phone ? 'mobile.screen.bar' : ROW_TITLE.screenBar)}
+          sub={t(phone ? 'mobile.screen.barSub' : 'screen.settings.barSub')}
           trail={<Badge>{t('screen.settings.barState')}</Badge>}
         />
         <Row
           title={t(ROW_TITLE.screenLock)}
-          sub={t('screen.settings.lockSub')}
+          sub={t(phone ? 'mobile.screen.lockSub' : 'screen.settings.lockSub')}
           trail={<Badge>{t('screen.settings.lockState')}</Badge>}
         />
       </Group>

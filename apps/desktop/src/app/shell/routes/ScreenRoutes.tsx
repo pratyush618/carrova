@@ -39,12 +39,13 @@ function LiveViewer({
 /**
  * Screen sharing over any page of the app's window: the request waiting (or
  * why it failed) and the end note; and, where the app opens no windows of
- * their own for them (the browser build), the share bar and the viewer.
+ * their own for them (the browser build, a phone), the share bar and the viewer.
  */
-export function ScreenLayer() {
+export function ScreenLayer({ phone = false }: { readonly phone?: boolean }) {
   const { t } = useTranslation();
   const { screen, linked } = useControllers();
   const { screenWindows = false } = useHost();
+  const inApp = phone || !screenWindows;
   const { sessions, asking, ended } = screen;
   const name = (id: string) =>
     linked.devices.find((d) => d.id === id)?.name ?? t('ecosystem.unknownDevice');
@@ -52,7 +53,7 @@ export function ScreenLayer() {
   const viewing = sessions.viewing[0];
   return (
     <>
-      {!screenWindows && sessions.sharing !== null && (
+      {inApp && sessions.sharing !== null && (
         <ShareBar
           bar={sessions.sharing}
           onStop={() => {
@@ -60,7 +61,7 @@ export function ScreenLayer() {
           }}
         />
       )}
-      {!screenWindows && viewing !== undefined && (
+      {inApp && viewing !== undefined && (
         <LiveViewer
           key={viewing.id}
           view={viewing}
@@ -73,9 +74,16 @@ export function ScreenLayer() {
       {asking !== null &&
         (asking.error === null ? (
           <Toast icon="eye" dismissLabel={t('screen.asking.cancel')} onDismiss={screen.cancel}>
-            {t(asking.push ? 'screen.asking.share' : 'screen.asking.view', {
-              name: name(asking.device),
-            })}
+            {t(
+              asking.push
+                ? phone
+                  ? 'screen.asking.sharePhone'
+                  : 'screen.asking.share'
+                : 'screen.asking.view',
+              {
+                name: name(asking.device),
+              },
+            )}
           </Toast>
         ) : (
           <Toast icon="warn" onDismiss={screen.cancel}>

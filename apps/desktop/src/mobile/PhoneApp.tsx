@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useControllers } from '../app/controllers/Controllers';
 import { EcosystemToasts } from '../app/shell/EcosystemToasts';
+import { ScreenLayer } from '../app/shell/routes/ScreenRoutes';
 import { usePort } from '../engine/port';
 import type { Feature, LinkedDeviceView } from '../engine/types';
 import { current } from '../flows/remote';
@@ -47,7 +48,7 @@ type PhoneView =
  */
 export function PhoneApp() {
   const { t } = useTranslation();
-  const { linked, update, settings } = useControllers();
+  const { linked, update, settings, screen } = useControllers();
   const [view, setView] = useState<PhoneView>({ kind: 'home' });
   // What the user opened here (a send, Forget), then the links the app was
   // opened with, in turn: one never replaces another.
@@ -165,6 +166,12 @@ export function PhoneApp() {
               onForget: () => {
                 setOverlay({ kind: 'forget', id: device.id, name: device.name });
               },
+              onViewScreen: () => {
+                screen.view(device.id);
+              },
+              onShareScreen: () => {
+                screen.share(device.id);
+              },
             }}
           />
         );
@@ -264,6 +271,8 @@ export function PhoneApp() {
         }
       >
         <div className="m-frame">
+          {/* First in the frame: the indicator while shared stays above every page. */}
+          <ScreenLayer phone />
           {gate.asking !== null && (
             <PermStep
               perm={gate.asking.perm}
