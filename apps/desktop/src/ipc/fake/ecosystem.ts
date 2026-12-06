@@ -14,6 +14,7 @@ import type { PairInviteView } from '../../bindings/PairInviteView';
 import type { PairPeerView } from '../../bindings/PairPeerView';
 import type { ClipItemView } from '../../bindings/ClipItemView';
 import type { ClipSettings } from '../../bindings/ClipSettings';
+import type { ScreenAction } from '../../bindings/ScreenAction';
 import type { CarrovaPort } from '../port';
 import { bridgeError, raise } from '../reject';
 import { CANCELLED, later, type Runtime } from './runtime';
@@ -42,11 +43,25 @@ const INVITE: PairInviteView = {
   expires_in_s: 180,
 };
 
-/** What the two-sided gate lets through (`carrova_link::policy`). */
-function gate(local: FeatureState, remote: FeatureState | null): FeatureState {
+/**
+ * What flows (`carrova_link::effective`): two-sided, except `screen`, where only the device
+ * being seen decides.
+ */
+function gate(
+  feature: FeatureRowView['feature'],
+  local: FeatureState,
+  remote: FeatureState | null,
+): FeatureState {
+  if (feature === 'screen') return remote ?? 'off';
   if (remote === null || local === 'off' || remote === 'off') return 'off';
   return local === 'ask' || remote === 'ask' ? 'ask' : 'on';
 }
+
+const GROUPS: Partial<Record<FeatureRowView['feature'], FeatureRowView['group']>> = {
+  files: 'ask',
+  handoff: 'ask',
+  screen: 'view',
+};
 
 const row = (
   feature: FeatureRowView['feature'],
@@ -54,13 +69,19 @@ const row = (
   remote: FeatureState | null = local,
 ): FeatureRowView => ({
   feature,
-  group: feature === 'files' || feature === 'handoff' ? 'ask' : 'quiet',
+  group: GROUPS[feature] ?? 'quiet',
   local,
   remote,
-  effective: gate(local, remote),
+  effective: gate(feature, local, remote),
 });
 
-/** A newly linked phone: the Phase 2 defaults, with texts and calls already shared from the phone. */
+/** The screen action of a device on `os` whose `screen` is `remote` (`device_screen_action`). */
+const screenAction = (remote: FeatureState, os: OsKind): ScreenAction => {
+  if (os === 'windows' || os === 'mac_os') return { kind: 'greyed', reason: 'cant_share' };
+  return remote === 'off' ? { kind: 'greyed', reason: 'never' } : { kind: 'view' };
+};
+
+/** A newly linked phone: the new-link defaults, with texts and calls already shared from the phone. */
 const phone = (handoffOnPhone: FeatureState = 'ask'): LinkedDeviceView => ({
   id: 'p8',
   name: 'Pixel 8',
@@ -75,23 +96,35 @@ const phone = (handoffOnPhone: FeatureState = 'ask'): LinkedDeviceView => ({
     row('notifications', 'on'),
     row('messages', 'off', 'on'),
     row('calls', 'off', 'on'),
+    row('screen', 'ask'),
   ],
   missing: [],
+  screen: screenAction('ask', 'android'),
 });
 
-/** A linked computer: everything starts off (`existing known computer`). */
+/** A linked computer: everything starts off (`existing known computer`), its screen too. */
 const computer = (): LinkedDeviceView => ({
   id: 'd2',
   name: 'Desk PC',
   os: 'linux',
   fingerprint: 'B04E·88D1',
   state: 'linked',
-  features: [row('clipboard', 'off'), row('files', 'off'), row('handoff', 'off')],
+  features: [
+    row('clipboard', 'off'),
+    row('files', 'off'),
+    row('handoff', 'off'),
+    row('screen', 'off'),
+  ],
   missing: [],
+  screen: screenAction('off', 'linux'),
 });
 
 /** A computer as a phone sees it: the new phone link's defaults on both sides. */
-const computerFromPhone = (): LinkedDeviceView => ({ ...computer(), features: phone().features });
+const computerFromPhone = (): LinkedDeviceView => ({
+  ...computer(),
+  features: phone().features,
+  screen: screenAction('ask', 'linux'),
+});
 
 const seedClips = (now: number): ClipItemView[] => [
   { kind: 'text', preview: 'Meet at 7, gate B', at: now - 120 },
@@ -129,6 +162,8 @@ export interface FakeEcosystem extends EcosystemPort {
   readonly cancel: () => void;
   /** Unlink forgotten devices (`forgetDevice`). */
   readonly forget: (which: ForgetDevices) => void;
+  /** The linked devices now (screen sessions run with them). */
+  readonly linked: () => readonly LinkedDeviceView[];
 }
 
 /**
@@ -263,5 +298,6 @@ export function fakeEcosystem(runtime: Runtime, scenario: Scenario, os: OsKind):
     forget: (which) => {
       linked = which === 'all' ? [] : linked.filter((d) => d.id !== which.device);
     },
+    linked: () => linked,
   };
 }

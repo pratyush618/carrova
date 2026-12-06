@@ -97,6 +97,7 @@ describe('nearby views', () => {
       state,
       features: [],
       missing: [],
+      screen: { kind: 'greyed', reason: 'never' },
     });
     const { here, away } = nearbyEntries(
       [answer({ known: true, id: 'a1', name: "Ana's laptop", fingerprint: 'A100·0000' })],
@@ -123,6 +124,7 @@ describe('nearby views', () => {
       state: 'connecting',
       features: [],
       missing: [],
+      screen: { kind: 'greyed', reason: 'never' },
     });
     const { here, away } = nearbyEntries(
       [answer({ known: true, id: 'a1', name: "Ana's laptop", fingerprint: 'A100·0000' })],

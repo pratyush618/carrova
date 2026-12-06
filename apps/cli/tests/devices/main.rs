@@ -142,6 +142,7 @@ fn devices_features_set_and_show() {
         ("notifications", "off"),
         ("messages", "off"),
         ("calls", "off"),
+        ("screen", "off"),
     ]
     .map(|(f, s)| (f.to_owned(), s.to_owned()));
     assert_eq!(local_states(&set), expected);

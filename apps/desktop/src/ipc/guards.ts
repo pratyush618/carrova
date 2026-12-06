@@ -35,6 +35,10 @@ const ERROR_CODES: Readonly<Record<ErrorCode, true>> = {
   request_expired: true,
   request_refused: true,
   bad_update: true,
+  screen_busy: true,
+  peer_too_old: true,
+  screen_unavailable: true,
+  screen_ended: true,
   internal: true,
 };
 

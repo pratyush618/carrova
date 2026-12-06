@@ -4,7 +4,7 @@
  * `carrova://event` channel. Rejections are normalised to `BridgeError`;
  * events are checked before they reach a listener.
  */
-import { invoke, type InvokeArgs } from '@tauri-apps/api/core';
+import { Channel, invoke, type InvokeArgs } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
 import { isBridgeEvent, toBridgeError } from './guards';
@@ -150,6 +150,22 @@ export function createTauriPort(): CarrovaPort {
     setNotifyFilters: (hideCodes, showText) => call('set_notify_filters', { hideCodes, showText }),
     messagesSync: () => call('messages_sync'),
     setMessagesSync: (keep) => call('set_messages_sync', { keep }),
+
+    screenView: (device) => call('screen_view', { device }),
+    screenShare: (device) => call('screen_share', { device }),
+    screenStop: (id) => call('screen_stop', { id }),
+    screenSessions: (nowMs) => call('screen_sessions', { nowMs }),
+    screenEnded: (device, role, seconds, reason) =>
+      call('screen_ended', { device, role, seconds, reason }),
+    screenAttach: (id, onMessage) => {
+      const channel = new Channel<ArrayBuffer>();
+      channel.onmessage = onMessage;
+      return call('screen_attach', { id, channel });
+    },
+    screenFrameDone: (id, seq, outcome) => call('screen_frame_done', { id, seq, outcome }),
+    screenSetDecoders: (codecs) => call('screen_set_decoders', { codecs }),
+    screenSettings: () => call('screen_settings'),
+    setScreenSettings: (settings) => call('set_screen_settings', { settings }),
 
     notices: () => call('notices'),
     markNoticesRead: (ids) => call('mark_notices_read', { ids: ids === 'all' ? null : ids }),

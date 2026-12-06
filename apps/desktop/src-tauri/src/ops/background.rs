@@ -135,6 +135,8 @@ fn model_of(state: &AppState, settings: &Settings, now: u64) -> TrayModel {
         visible_to: visibility_view(visibility).choice,
         nearby_count: None,
         call: None,
+        // shortcut: the share bar's tray item comes with the bridge (5.2).
+        live: None,
     }
 }
 

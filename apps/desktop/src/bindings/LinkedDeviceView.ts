@@ -3,6 +3,7 @@ import type { Feature } from "./Feature";
 import type { FeatureRowView } from "./FeatureRowView";
 import type { OsKind } from "./OsKind";
 import type { PeerState } from "./PeerState";
+import type { ScreenAction } from "./ScreenAction";
 
 /**
  * A known device and its link, as the devices list shows it.
@@ -35,4 +36,8 @@ features: Array<FeatureRowView>,
 /**
  * The phone features it lacks the access for: "Remind on phone".
  */
-missing: Array<Feature>, };
+missing: Array<Feature>, 
+/**
+ * Whether its screen can be asked for ("View screen", "Share screen").
+ */
+screen: ScreenAction, };

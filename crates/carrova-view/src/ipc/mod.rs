@@ -189,6 +189,17 @@ pub enum ErrorCode {
     /// A downloaded app update is not a trusted, newer Carrova; it was
     /// deleted and nothing changed.
     BadUpdate,
+    /// A screen session already runs with that device, or this screen (or
+    /// theirs) is already shared.
+    ScreenBusy,
+    /// The other device runs an older Carrova without screen sharing:
+    /// update it there.
+    PeerTooOld,
+    /// Screen sharing cannot run with that device now (no app showing
+    /// the indicator on a side, or no codec both decode).
+    ScreenUnavailable,
+    /// The screen session already ended.
+    ScreenEnded,
     /// Anything else.
     Internal,
 }

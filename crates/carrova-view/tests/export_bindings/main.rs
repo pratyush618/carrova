@@ -19,7 +19,9 @@
 
 use std::path::{Path, PathBuf};
 
-use carrova_core::ecosystem::{CallView, ClipSettings, PhoneSettings, RingHere, SyncWindow};
+use carrova_core::ecosystem::{
+    CallView, ClipSettings, PhoneSettings, RingHere, ScreenSettings, SyncWindow, WhoCanAsk,
+};
 use carrova_core::lan::{Inventory, PlanSummary};
 use carrova_core::plan::SpaceNeed;
 use carrova_core::{
@@ -57,6 +59,10 @@ use carrova_view::phone::{
 };
 use carrova_view::plan::{PlanView, SpaceView};
 use carrova_view::request::{MoveRequestView, RequestAnswer, RequestEnd, RequestSummary};
+use carrova_view::screen::{
+    EndedTitle, EndedView, EndedWhy, GreyReason, ScreenAction, ScreenSessionsView, ShareBarView,
+    ShareNote, ViewerView,
+};
 use carrova_view::selection::SelectionView;
 use ts_rs::{Config, TS};
 
@@ -185,6 +191,17 @@ fn export_typescript_bindings() {
         RequestSummary::export_all,
         RequestEnd::export_all,
         RequestAnswer::export_all,
+        ScreenSessionsView::export_all,
+        ShareBarView::export_all,
+        ViewerView::export_all,
+        ScreenAction::export_all,
+        GreyReason::export_all,
+        ShareNote::export_all,
+        EndedView::export_all,
+        EndedTitle::export_all,
+        EndedWhy::export_all,
+        ScreenSettings::export_all,
+        WhoCanAsk::export_all,
         // Desktop IPC contract.
         BridgeEvent::export_all,
         BridgeError::export_all,

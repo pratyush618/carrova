@@ -15,6 +15,35 @@ afterEach(() => {
 const session = scan.session;
 
 describe('the Tauri port', () => {
+  it('sends the screen commands with their arguments by name', async () => {
+    const calls: [string, unknown][] = [];
+    mockIPC((command, args) => {
+      calls.push([command, args]);
+      return null;
+    });
+    const port = createTauriPort();
+    await port.screenView('p8');
+    await port.screenShare('d2');
+    await port.screenStop(3);
+    await port.screenSessions(9);
+    await port.screenEnded('p8', 'viewer', 61, 'User');
+    await port.screenFrameDone(3, 7, { kind: 'discarded', awaiting_key: true });
+    await port.screenSetDecoders(['h264', 'vp8']);
+    await port.screenSettings();
+    await port.setScreenSettings({ who_can_ask: 'no_one', new_links: 'off' });
+    expect(calls).toEqual([
+      ['screen_view', { device: 'p8' }],
+      ['screen_share', { device: 'd2' }],
+      ['screen_stop', { id: 3 }],
+      ['screen_sessions', { nowMs: 9 }],
+      ['screen_ended', { device: 'p8', role: 'viewer', seconds: 61, reason: 'User' }],
+      ['screen_frame_done', { id: 3, seq: 7, outcome: { kind: 'discarded', awaiting_key: true } }],
+      ['screen_set_decoders', { codecs: ['h264', 'vp8'] }],
+      ['screen_settings', {}],
+      ['set_screen_settings', { settings: { who_can_ask: 'no_one', new_links: 'off' } }],
+    ]);
+  });
+
   it('sends a feature change as `featureState` and an answer as `askId`', async () => {
     const calls: [string, unknown][] = [];
     mockIPC((command, args) => {

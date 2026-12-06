@@ -24,6 +24,7 @@ local: FeatureState,
  */
 remote: FeatureState | null, 
 /**
- * What the two-sided gate allows; `Off` while the remote is unknown.
+ * What flows ([`effective`]: two-sided, or the target's own setting
+ * for `screen`); `Off` while the remote is unknown.
  */
 effective: FeatureState, };

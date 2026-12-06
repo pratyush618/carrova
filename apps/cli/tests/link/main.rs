@@ -27,12 +27,13 @@ fn link_status_json_shape() {
         "notifications",
         "messages",
         "calls",
+        "screen",
     ]
     .map(|feature| {
-        let group = if matches!(feature, "files" | "handoff") {
-            "ask"
-        } else {
-            "quiet"
+        let group = match feature {
+            "files" | "handoff" => "ask",
+            "screen" => "view",
+            _ => "quiet",
         };
         json!({
             "feature": feature,
@@ -52,6 +53,7 @@ fn link_status_json_shape() {
             "state": "away",
             "missing": [],
             "features": rows,
+            "screen": { "kind": "greyed", "reason": "never" },
         }])
     );
 }

@@ -41,6 +41,13 @@ import type { SyncWindow } from '../bindings/SyncWindow';
 import type { ThreadView } from '../bindings/ThreadView';
 import type { ThreadsView } from '../bindings/ThreadsView';
 import type { CatalogEntry } from '../bindings/CatalogEntry';
+import type { Codec } from '../bindings/Codec';
+import type { EndedView } from '../bindings/EndedView';
+import type { ScreenRole } from '../bindings/ScreenRole';
+import type { ScreenSessionId } from '../bindings/ScreenSessionId';
+import type { ScreenSessionsView } from '../bindings/ScreenSessionsView';
+import type { ScreenSettings } from '../bindings/ScreenSettings';
+import type { StopReason } from '../bindings/StopReason';
 import type { ClipHistoryView } from '../bindings/ClipHistoryView';
 import type { ClipSettings } from '../bindings/ClipSettings';
 import type { Checklist } from '../bindings/Checklist';
@@ -87,6 +94,16 @@ import type { VisibilityView } from '../bindings/VisibilityView';
 
 /** Stops a subscription. */
 export type Unsubscribe = () => void;
+
+/**
+ * What the viewer did with frame `seq`: each frame gets exactly one, so the sharer gets its
+ * credit back (`carrova_core::ecosystem::FrameOutcome`).
+ */
+// shortcut: hand-written until core's FrameOutcome is exported to `../bindings`; use that then (5.2).
+export type FrameOutcome =
+  | { kind: 'decoded'; decode_ms: number }
+  | { kind: 'failed' }
+  | { kind: 'discarded'; awaiting_key: boolean };
 
 export interface CarrovaPort {
   // --- Events -------------------------------------------------------------
@@ -367,6 +384,42 @@ export interface CarrovaPort {
   /** On the phone: how far back texts reach the linked computers ("Keep in sync"). */
   messagesSync(): Promise<SyncWindow>;
   setMessagesSync(keep: SyncWindow): Promise<void>;
+
+  // --- Screen sharing (events: `screen_session` on the `link` session) -------
+  /**
+   * Ask to see linked device `device`'s screen here (its user is asked unless it always allows
+   * this one); resolves once accepted, then `live` follows. Rejects with `screen_busy`,
+   * `peer_too_old`, `screen_unavailable`, `known_device` (Never there, or not linked),
+   * `cancelled` (`screenStop` while asking) or `network`.
+   */
+  screenView(device: string): Promise<ScreenSessionId>;
+  /** Ask to show this screen on `device` (its user is always asked); as `screenView`. */
+  screenShare(device: string): Promise<ScreenSessionId>;
+  /** End session `id`, or withdraw its request; rejects with `screen_ended` once it ended. */
+  screenStop(id: ScreenSessionId): Promise<void>;
+  /** The live sessions at `nowMs`: the share bar (this screen seen) and the screens shown here. */
+  screenSessions(nowMs: number): Promise<ScreenSessionsView>;
+  /** The end note of an `ended` event, from its fields. */
+  screenEnded(
+    device: string,
+    role: ScreenRole,
+    seconds: number,
+    reason: StopReason,
+  ): Promise<EndedView>;
+  /**
+   * Receive viewer session `id`'s video: each message is an 18-byte header (`u8 kind` 0 config,
+   * 1 frame; `u8 key`; `u64 seq`; `u64 pts_us`, little-endian), then the payload (a config's is
+   * the JSON of its `VideoConfig`). Every frame must be answered with `screenFrameDone`.
+   */
+  screenAttach(id: ScreenSessionId, onMessage: (message: ArrayBuffer) => void): Promise<void>;
+  /** What the viewer did with frame `seq` of session `id`. */
+  screenFrameDone(id: ScreenSessionId, seq: number, outcome: FrameOutcome): Promise<void>;
+  /** The codecs this viewer decodes, most preferred first (`VideoDecoder.isConfigSupported`). */
+  screenSetDecoders(codecs: Codec[]): Promise<void>;
+  /** Settings › Screen: who can ask to see this screen, and newly linked devices. */
+  screenSettings(): Promise<ScreenSettings>;
+  /** Save and apply them ("No one" ends the views of this screen now running). */
+  setScreenSettings(settings: ScreenSettings): Promise<void>;
 
   // --- Notifications ------------------------------------------------------
   /** The bell's notices (kept 30 days), newest first. */

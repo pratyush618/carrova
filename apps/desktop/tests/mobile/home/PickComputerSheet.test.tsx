@@ -27,6 +27,7 @@ const computer = (
     },
   ],
   missing: [],
+  screen: { kind: 'greyed', reason: 'never' },
 });
 
 const sheet = (
