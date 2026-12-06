@@ -3,6 +3,7 @@ use carrova_crypto::identity::DeviceKey;
 use carrova_link::SessionKind;
 use carrova_platform::OsKind;
 use carrova_view::ecosystem::LinkedDeviceView;
+use carrova_view::screen::ScreenAction;
 
 use super::*;
 
@@ -30,6 +31,7 @@ fn row(name: &str, screen: Vec<ScreenSessionView>) -> StatusRow {
             state: PeerState::Linked,
             features: Vec::new(),
             missing: Vec::new(),
+            screen: ScreenAction::View,
         },
         ping_ms: None,
         screen,
