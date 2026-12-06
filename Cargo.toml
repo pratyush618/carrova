@@ -96,6 +96,8 @@ tauri-plugin-updater = "2.14.1"
 ureq = { version = "3.5.1", default-features = false, features = ["rustls", "gzip"] }
 url = "2"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+# Realtime VP8 for screen sharing over system libvpx (desktop builds only).
+vpx-rs = "0.2.1"
 walkdir = "2"
 # WASM plugin runtime (pure-Rust interpreter, fuel metering; carrova-plugin only).
 wasmi = { version = "2.0.0", default-features = false, features = ["std", "validate", "auto-dispatch"] }

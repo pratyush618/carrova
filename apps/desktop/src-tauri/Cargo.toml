@@ -27,7 +27,8 @@ carrova-bundle = { workspace = true }
 carrova-core = { workspace = true }
 carrova-crypto = { workspace = true }
 carrova-link = { workspace = true }
-carrova-platform = { workspace = true }
+# `screen`: VP8 encoding for screen sharing (links libvpx on Linux only).
+carrova-platform = { workspace = true, features = ["screen"] }
 carrova-recipe = { workspace = true }
 carrova-report = { workspace = true }
 carrova-view = { workspace = true }

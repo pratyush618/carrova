@@ -55,6 +55,11 @@ pub enum PlatformError {
     #[error("refused at the OS prompt")]
     Denied,
 
+    /// The video encoder refused a setting or a frame; the text is the
+    /// codec library's error (no frame data).
+    #[error("video encoder error: {0}")]
+    Encoder(String),
+
     /// I/O failure on a specific path.
     #[error("I/O error on {path}: {source}")]
     Io {
