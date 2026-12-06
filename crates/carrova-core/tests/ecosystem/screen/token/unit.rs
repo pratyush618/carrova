@@ -3,8 +3,8 @@
 
 #![allow(clippy::unwrap_used)]
 
-use carrova_platform::Platform;
 use carrova_platform::fake::FakePlatform;
+use carrova_platform::{PermissionModel, Platform};
 
 use super::*;
 
@@ -18,7 +18,10 @@ fn token_roundtrip_0600_and_clear() {
 
     assert_eq!(load(&p).as_deref(), Some("restore-me"));
     let path = p.state_dir().unwrap().join("screen/portal-token");
-    assert_eq!(p.metadata(&path).unwrap().mode, Some(0o600));
+    // Only Unix has modes; elsewhere the file carries none to check.
+    if p.permission_model() == PermissionModel::Unix {
+        assert_eq!(p.metadata(&path).unwrap().mode, Some(0o600));
+    }
     clear_unless(&p, true);
     assert_eq!(load(&p).as_deref(), Some("restore-me"), "still needed");
     clear_unless(&p, false);

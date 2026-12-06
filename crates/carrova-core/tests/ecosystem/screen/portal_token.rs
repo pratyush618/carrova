@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use carrova_core::ecosystem::{Answer, Role, ScreenEvent};
 use carrova_link::{Feature, FeatureState};
-use carrova_platform::Platform;
+use carrova_platform::{PermissionModel, Platform};
 use carrova_report::{ErrorReport, ReportContext};
 
 use super::frames::Viewing;
@@ -34,7 +34,10 @@ fn token_saved_0600_and_reused() {
     let v = saved();
     assert_eq!(token(&v.high).as_deref(), Some("fake-restore-token"));
     let mode = v.high.platform.metadata(&token_file(&v.high)).unwrap().mode;
-    assert_eq!(mode, Some(0o600));
+    // Only Unix has modes; elsewhere the file carries none to check.
+    if v.high.platform.permission_model() == PermissionModel::Unix {
+        assert_eq!(mode, Some(0o600));
+    }
     v.sl.stop_screen(v.sl.screen_sessions()[0].id).unwrap();
     wait_ended(&v.high);
     wait_ended(&v.low);
