@@ -5,6 +5,7 @@
 //! never a `cfg(target_os)` elsewhere.
 
 mod app_update;
+mod capture;
 mod clipboard;
 mod device;
 mod download;
@@ -53,6 +54,7 @@ use fsops as sys;
 #[cfg(target_os = "android")]
 pub use android::attach_service_context;
 pub use app_update::{AppPackage, UpdateNotice, UpdateStage, UpdateTap};
+pub use capture::{CaptureRequest, ScreenCapture};
 pub use clipboard::{ClipContent, ClipKind, ClipboardWatch};
 pub use download::DownloadSink;
 pub use error::PlatformError;

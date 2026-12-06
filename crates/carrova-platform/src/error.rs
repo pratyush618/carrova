@@ -46,6 +46,15 @@ pub enum PlatformError {
     #[error("phone permission missing: {0:?}")]
     PermissionDenied(crate::phone::PhonePerm),
 
+    /// The OS ended a screen share (e.g. the user pressed Stop in the
+    /// portal or the media projection stopped).
+    #[error("screen share ended")]
+    Ended,
+
+    /// The user refused the OS prompt (e.g. the screen-share picker).
+    #[error("refused at the OS prompt")]
+    Denied,
+
     /// I/O failure on a specific path.
     #[error("I/O error on {path}: {source}")]
     Io {

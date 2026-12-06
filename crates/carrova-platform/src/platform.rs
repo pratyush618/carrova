@@ -12,11 +12,11 @@ use crate::phone::{
     PhoneEvent, PhonePerm, PhoneWatch, SendOutcome, Sim, SmsMessage, SmsThread,
 };
 use crate::{
-    Allocation, AppPackage, ClipContent, ClipboardWatch, DirEntry, DirWatch, DiskInfo,
-    DownloadSink, FileLock, FileManagerStatus, FileMeta, FsId, LanInterface, LinkNotice,
+    Allocation, AppPackage, CaptureRequest, ClipContent, ClipboardWatch, Codec, DirEntry, DirWatch,
+    DiskInfo, DownloadSink, FileLock, FileManagerStatus, FileMeta, FsId, LanInterface, LinkNotice,
     LocalListener, LocalStream, MulticastGuard, OsKind, PermissionModel, PlatformError,
-    ProcessInfo, ScreenLock, SemanticRoot, SnapshotCapability, SocketBuffers, UpdateNotice,
-    UpdateTap,
+    ProcessInfo, ScreenCapture, ScreenLock, SemanticRoot, SnapshotCapability, SocketBuffers,
+    UpdateNotice, UpdateTap,
 };
 
 /// OS abstraction used by every service crate.
@@ -414,6 +414,29 @@ pub trait Platform: Send + Sync + std::fmt::Debug {
     /// must not show).
     fn screen_lock(&self) -> ScreenLock {
         ScreenLock::Unknown
+    }
+
+    // ---- Screen capture ----------------------------------------------------
+
+    /// Codecs this machine can encode a shared screen in, most preferred
+    /// first. Defaults to none (no screen sharing).
+    fn screen_encoders(&self) -> Vec<Codec> {
+        Vec::new()
+    }
+
+    /// Start capturing and encoding the screen as `req` asks; may show the
+    /// OS picker. The returned capture stops when dropped.
+    ///
+    /// # Errors
+    /// [`PlatformError::Denied`] when the user refused the OS prompt;
+    /// [`PlatformError::Unsupported`] (the default) where screens cannot be
+    /// shared; OS failures otherwise.
+    fn start_screen_capture(
+        &self,
+        req: &CaptureRequest,
+    ) -> Result<Box<dyn ScreenCapture>, PlatformError> {
+        let _ = req;
+        Err(PlatformError::Unsupported("start_screen_capture"))
     }
 
     // ---- Background ---------------------------------------------------------

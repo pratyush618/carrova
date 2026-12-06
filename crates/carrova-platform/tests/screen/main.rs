@@ -3,7 +3,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use carrova_platform::{Codec, EncodedFrame, Size, VideoConfig};
+use carrova_platform::{CaptureRequest, Codec, EncodedFrame, Size, VideoConfig};
 
 #[test]
 fn encoded_frame_debug_hides_bytes() {
@@ -31,4 +31,16 @@ fn video_config_description_is_a_byte_string() {
     assert!(out.windows(4).any(|w| w == [0x43, 1, 2, 3]));
     let back: VideoConfig = ciborium::from_reader(out.as_slice()).unwrap();
     assert_eq!(back, config);
+}
+
+#[test]
+fn capture_request_debug_hides_token() {
+    let req = CaptureRequest {
+        max_size: Size { w: 1920, h: 1080 },
+        codecs: vec![Codec::Vp8],
+        restore_token: Some("portal-secret".into()),
+    };
+    let shown = format!("{req:?}");
+    assert!(!shown.contains("portal-secret"), "{shown}");
+    assert!(shown.contains("restore_token"), "{shown}");
 }
