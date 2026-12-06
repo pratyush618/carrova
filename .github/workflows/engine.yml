@@ -9,6 +9,8 @@ on:
       - apps/cli/**
       - apps/desktop/src-tauri/** # workspace member: linted and built here too
       - xtask/**
+      - packaging/notices/** # `just notices-check`
+      - THIRD_PARTY_NOTICES.md
       - tests/e2e/**
       - Cargo.toml
       - Cargo.lock

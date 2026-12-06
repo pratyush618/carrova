@@ -119,7 +119,7 @@ lint:
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 
 # Everything CI would run
-ci: ci-portable bindings-check test-layout ui-lint ui-test site-check
+ci: ci-portable bindings-check notices-check test-layout ui-lint ui-test site-check
 
 # The part of `ci` that runs on every OS (the macOS/Windows CI jobs)
 ci-portable: lint build test fixtures
@@ -235,6 +235,14 @@ bindings-check:
     tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
     CARROVA_BINDINGS_DIR="$tmp" cargo test -q -p carrova-view --features ts --test export_bindings -- --ignored
     diff -r --exclude=README.md "$tmp" apps/desktop/src/bindings
+
+# Regenerate THIRD_PARTY_NOTICES.md (desktop app's Linux crates + packaging/notices/)
+notices:
+    cargo xtask notices
+
+# Fail if the committed THIRD_PARTY_NOTICES.md is stale (offline, local registry)
+notices-check:
+    cargo xtask notices --check
 
 # Fail if release placeholders (OWNER/REPO slug, dev keys) remain
 release-preflight:
