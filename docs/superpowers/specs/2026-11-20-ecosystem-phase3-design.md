@@ -783,4 +783,4 @@ Questions 1–5 came from the builder check (2026-11-20) and block ADR
 
 ## Spike results
 
-- None yet.
+- **S2, WebKitGTK (2026-12-06):** Ubuntu 24.04, `libwebkit2gtk-4.1-0` 2.52.6, GNOME 46. `VideoDecoder` and `VideoEncoder` exist; `isConfigSupported` at 1920×1080: `vp8` true, `avc1.42E01F` true, `vp9` true. This machine has `gstreamer1.0-libav`, `-bad` and `-ugly` installed, so H.264 here does not prove a stock install; VP8 comes from the default `-good`. No Rust-decode fallback needed. Still open: decode→canvas latency at 1080p30 (measured once 5.3's viewer exists) and Android System WebView.

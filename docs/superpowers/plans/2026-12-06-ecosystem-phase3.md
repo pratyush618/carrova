@@ -38,7 +38,7 @@ Spikes S1, S2 and S4 need the user at the machine (portal dialog, webview, phone
 
 **Load rules (every brief):**
 - Every cargo/gradle/pnpm build or test goes through `/tmp/carrova-build.sh <cmd>`: one compile at a time across all agents (`flock`), each in its own user unit capped at `MemAvailable` − 1 GB (4–5 GB), `CPUQuota=600%`, nice 15, 2 jobs (1 job and no swap when swap > 1 GB), no sccache. Agents edit in parallel; only compiles queue.
-- Shared `CARGO_TARGET_DIR=<repo>/target-phase3` (safe because runs are serialized); `cargo clean` it between waves if it passes ~20 GiB.
+- Shared `CARGO_TARGET_DIR=<repo>/target/phase3` (inside the ignored `target/`) (safe because runs are serialized); `cargo clean` it between waves if it passes ~20 GiB.
 - The controller runs `/tmp/carrova-load-mon.sh` as a Monitor the whole time (memory PSI ≥ 40, swap thrash with IO PSI ≥ 50, `MemAvailable` < 2 GB, load ≥ 14, earlyoom/oomd kills; status every 10 min) and acts on every alert: stop the running build unit first, then the newest agent. Never `just ci` while an agent compiles; the wave-end `just ci` runs alone.
 - Briefs with gradlew end with `./gradlew --stop`; the controller checks for leftover Gradle/Kotlin daemons after each such agent.
 
