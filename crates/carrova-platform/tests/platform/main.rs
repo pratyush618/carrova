@@ -144,6 +144,7 @@ fn default_platform_cannot_capture() {
         max_size: Size { w: 1920, h: 1080 },
         codecs: vec![Codec::Vp8],
         restore_token: None,
+        peer: String::new(),
     };
     assert!(matches!(
         p.start_screen_capture(&req),

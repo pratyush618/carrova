@@ -246,7 +246,7 @@ impl Target<'_> {
             }));
         };
         // The OS prompt (portal, MediaProjection) comes after ours.
-        match start_capture(self.shared, codec, request.max_size) {
+        match start_capture(self.shared, &self.device, codec, request.max_size) {
             Ok(capture) => Ok(Some(Approved {
                 codec,
                 session,

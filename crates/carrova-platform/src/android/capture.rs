@@ -5,8 +5,9 @@
 //! big-endian records: `u32 len, u8 flags, u64 pts_us, len bytes`. Flag
 //! bit 0 marks a keyframe, bit 1 a codec config, whose bytes are
 //! `u32 w, u32 h` and then the codec description (H.264: avcC; none for
-//! VP8). A config comes first and again after every size change. The
-//! parsing is pure, so it is tested on any host.
+//! VP8). A config comes first and again after every size change. Bit 2
+//! marks the last record when the user pressed Stop in Carrova's
+//! notification. The parsing is pure, so it is tested on any host.
 
 use std::io::{self, Read};
 
@@ -19,6 +20,9 @@ const MAX_RECORD: u32 = 4 * 1024 * 1024;
 const FLAG_KEY: u8 = 1;
 /// Flag bit: the record is a codec config, not a frame.
 const FLAG_CONFIG: u8 = 2;
+/// Flag bit: the user pressed Stop in Carrova's notification; the glue
+/// writes this (empty) record last, then closes the pipe.
+const FLAG_STOPPED: u8 = 4;
 /// What a failed read of the pipe is reported against.
 const PIPE: &str = "screen capture pipe";
 
@@ -39,7 +43,8 @@ enum Record {
 /// # Errors
 ///
 /// [`PlatformError::Ended`] when the glue closed the pipe (capture
-/// stopped); [`PlatformError::Io`] for a read failure, a record over
+/// stopped); [`PlatformError::Stopped`] for the user's Stop record;
+/// [`PlatformError::Io`] for a read failure, a record over
 /// [`MAX_RECORD`] or a config without its size.
 fn read_record(pipe: &mut impl Read) -> Result<Record, PlatformError> {
     let mut header = [0; 13];
@@ -51,6 +56,9 @@ fn read_record(pipe: &mut impl Read) -> Result<Record, PlatformError> {
     }
     let mut payload = vec![0; len as usize];
     pipe.read_exact(&mut payload).map_err(read_failed)?;
+    if flags & FLAG_STOPPED != 0 {
+        return Err(PlatformError::Stopped);
+    }
     if flags & FLAG_CONFIG == 0 {
         return Ok(Record::Frame(EncodedFrame {
             key: flags & FLAG_KEY != 0,
@@ -231,15 +239,17 @@ mod live {
             .ok_or(PlatformError::Unsupported("start_screen_capture"))?;
         let fd = jni::call("Capture.start", |env, context| {
             let name = env.new_string(name)?;
+            let peer = env.new_string(&req.peer)?;
             jni::call_static(
                 env,
                 context,
                 "Capture",
                 "start",
-                "(Landroid/content/Context;Ljava/lang/String;IIII)I",
+                "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;IIII)I",
                 &[
                     context.into(),
                     (&name).into(),
+                    (&peer).into(),
                     int(req.max_size.w).into(),
                     int(req.max_size.h).into(),
                     int(START.bitrate_kbps).into(),

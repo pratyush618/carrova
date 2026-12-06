@@ -51,6 +51,12 @@ pub enum PlatformError {
     #[error("screen share ended")]
     Ended,
 
+    /// The user pressed Stop on Carrova's own system surface for a screen
+    /// share (Android's sharing notification): ends it as the in-app Stop
+    /// does.
+    #[error("screen share stopped by the user")]
+    Stopped,
+
     /// The user refused the OS prompt (e.g. the screen-share picker).
     #[error("refused at the OS prompt")]
     Denied,

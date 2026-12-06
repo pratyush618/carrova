@@ -310,6 +310,25 @@ fn os_ended_capture_stops_session() {
 }
 
 #[test]
+fn stop_from_notification_ends_session() {
+    let v = Viewing::start();
+    v.sink.wait_frames(1);
+    // The OS surface (Android's notification) names the viewer.
+    assert_eq!(v.high.platform.inner.capture_peer().as_deref(), Some("Low"));
+
+    v.high.platform.inner.stop_capture_by_user();
+    v.decode_while(|| {
+        screen_events(&v.high)
+            .iter()
+            .any(|e| matches!(e, ScreenEvent::Ended { .. }))
+    });
+
+    // As the in-app Stop: the user ended it, on both sides.
+    assert_eq!(wait_ended(&v.high), StopReason::User);
+    assert_eq!(wait_ended(&v.low), StopReason::User);
+}
+
+#[test]
 fn decodable_codecs_reach_the_request() {
     let (low, high, _) = pair(&doc(FeatureState::Ask));
     high.set_policy(&low.id, &doc(FeatureState::On));

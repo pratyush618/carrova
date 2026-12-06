@@ -11,6 +11,7 @@ fn request() -> CaptureRequest {
         max_size: Size { w: 1280, h: 720 },
         codecs: vec![Codec::Vp8],
         restore_token: None,
+        peer: "Laptop".into(),
     }
 }
 
@@ -94,6 +95,23 @@ fn fake_end_returns_ended() {
     assert!(matches!(
         capture.next_frame(WAIT),
         Err(PlatformError::Ended)
+    ));
+
+    // A new share starts live again.
+    let mut capture = p.start_screen_capture(&request()).unwrap();
+    assert!(capture.next_frame(WAIT).unwrap().is_some());
+}
+
+#[test]
+fn fake_user_stop_returns_stopped() {
+    let tmp = tempfile::TempDir::new().unwrap();
+    let p = FakePlatform::with_home(tmp.path());
+    let mut capture = p.start_screen_capture(&request()).unwrap();
+    assert_eq!(p.capture_peer().as_deref(), Some("Laptop"));
+    p.stop_capture_by_user();
+    assert!(matches!(
+        capture.next_frame(WAIT),
+        Err(PlatformError::Stopped)
     ));
 
     // A new share starts live again.

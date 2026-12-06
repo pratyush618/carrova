@@ -39,6 +39,7 @@ fn capture_request_debug_hides_token() {
         max_size: Size { w: 1920, h: 1080 },
         codecs: vec![Codec::Vp8],
         restore_token: Some("portal-secret".into()),
+        peer: String::new(),
     };
     let shown = format!("{req:?}");
     assert!(!shown.contains("portal-secret"), "{shown}");

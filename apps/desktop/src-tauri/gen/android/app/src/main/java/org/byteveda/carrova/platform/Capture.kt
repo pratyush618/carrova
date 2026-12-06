@@ -30,8 +30,9 @@ import java.util.concurrent.TimeoutException
 /**
  * Screen capture glue for `carrova-platform` (android/capture.rs): MediaProjection into a MediaCodec
  * encoder, whose output goes to a pipe Rust reads as records (`u32 len, u8 flags, u64 pts_us, len
- * bytes`, big-endian; flag 1 = key, 2 = codec config `u32 w, u32 h, description`). Rust decides
- * when a capture runs and at what rate.
+ * bytes`, big-endian; flag 1 = key, 2 = codec config `u32 w, u32 h, description`, 4 = the user
+ * pressed Stop in the notification, written last). Rust decides when a capture runs and at what
+ * rate.
  */
 object Capture {
     /** An unanswered consent screen counts as refused after this long. */
@@ -48,19 +49,19 @@ object Capture {
     fun encoders(): String = CODECS.filter { (_, mime) -> hasEncoder(mime) }.joinToString(",") { it.first }
 
     /**
-     * Ask for consent, then capture in [codec] within [maxW] x [maxH] (either orientation). Returns
-     * the pipe's read end, detached for Rust, or -1 if the user refused or did not answer. Blocks
-     * (called off the main thread).
+     * Ask for consent, then capture in [codec] within [maxW] x [maxH] (either orientation) for
+     * [viewer] (named in the notification). Returns the pipe's read end, detached for Rust, or -1
+     * if the user refused or did not answer. Blocks (called off the main thread).
      */
     @JvmStatic
-    fun start(context: Context, codec: String, maxW: Int, maxH: Int, kbps: Int, fps: Int): Int {
+    fun start(context: Context, codec: String, viewer: String, maxW: Int, maxH: Int, kbps: Int, fps: Int): Int {
         val mime = CODECS.toMap()[codec] ?: throw IllegalArgumentException("codec")
         val granted = ask(context) ?: return -1
         synchronized(this) {
             live?.stop()
             live = null
             // Android 14: the service must hold the mediaProjection type before getMediaProjection.
-            Service.projecting(true)
+            Service.projecting(viewer)
             try {
                 val projection = context.getSystemService(MediaProjectionManager::class.java)
                     .getMediaProjection(Activity.RESULT_OK, granted) ?: throw IllegalStateException("no projection")
@@ -69,7 +70,7 @@ object Capture {
                 live = Session(context.applicationContext, projection, mime, maxW to maxH, kbps, fps, output)
                 return read.detachFd()
             } catch (e: Exception) {
-                Service.projecting(false)
+                Service.projecting(null)
                 throw e
             }
         }
@@ -95,12 +96,18 @@ object Capture {
         live?.stop()
     }
 
+    /** The user pressed Stop in the notification: as [stop], and Rust reads it as the user's Stop. */
+    @Synchronized
+    fun stopByUser() {
+        live?.stop(byUser = true)
+    }
+
     /** [session] ended (stopped, or Android ended the projection). */
     @Synchronized
     internal fun ended(session: Session) {
         if (live === session) {
             live = null
-            Service.projecting(false)
+            Service.projecting(null)
         }
     }
 
@@ -237,8 +244,8 @@ internal class Session(
         }
     }
 
-    fun stop() {
-        handler.post { teardown() }
+    fun stop(byUser: Boolean = false) {
+        handler.post { teardown(byUser) }
     }
 
     private fun resize(next: Pair<Int, Int>) {
@@ -300,7 +307,7 @@ internal class Session(
         }
     }
 
-    private fun teardown() {
+    private fun teardown(byUser: Boolean = false) {
         if (stopped) return
         stopped = true
         runCatching { displays.unregisterDisplayListener(rotated) }
@@ -310,6 +317,7 @@ internal class Session(
         runCatching { display?.release() }
         runCatching { surface?.release() }
         runCatching { projection.stop() }
+        if (byUser) runCatching { write(FLAG_STOPPED, 0, ByteArray(0)) }
         runCatching { out.close() } // Rust reads the end
         Capture.ended(this)
         thread.quitSafely()
@@ -335,6 +343,7 @@ internal class Session(
 
 internal const val FLAG_KEY = 1
 internal const val FLAG_CONFIG = 2
+internal const val FLAG_STOPPED = 4
 
 /** Long edge cap of a shared picture. */
 internal const val MAX_LONG_EDGE = 1920

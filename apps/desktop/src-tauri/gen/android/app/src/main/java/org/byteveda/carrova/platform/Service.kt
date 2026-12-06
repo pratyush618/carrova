@@ -18,11 +18,11 @@ object Service {
     }
 
     /**
-     * Add the `mediaProjection` foreground type for a capture's length ([on]), or drop it again.
-     * Adding needs the service running.
+     * Add the `mediaProjection` foreground type, and the notification's Stop, while [viewer] sees
+     * the screen; null drops them again. Adding needs the service running.
      */
-    fun projecting(on: Boolean) {
-        LinkService.project(on)
+    fun projecting(viewer: String?) {
+        LinkService.project(viewer)
     }
 
     /** Whether the user tapped Pause (and not Resume since) in the notification. */

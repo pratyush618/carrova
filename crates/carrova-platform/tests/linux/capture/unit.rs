@@ -183,6 +183,7 @@ fn capture_smoke_live() {
         max_size: FULL_HD,
         codecs: vec![Codec::Vp8],
         restore_token: None,
+        peer: String::new(),
     };
     let mut cap = super::start(&env, &req).unwrap();
     let cpu0 = cpu_ms();

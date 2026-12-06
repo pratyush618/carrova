@@ -16,6 +16,9 @@ pub struct CaptureRequest {
     pub codecs: Vec<Codec>,
     /// Token from an earlier share that skips the OS picker (Linux portal).
     pub restore_token: Option<String>,
+    /// Name of the device the screen is shared with, for the OS surface
+    /// that shows the share (Android's notification); may be empty.
+    pub peer: String,
 }
 
 impl fmt::Debug for CaptureRequest {
@@ -39,8 +42,9 @@ pub trait ScreenCapture: Send {
     /// dropped before encoding. `Ok(None)` when none arrives within `wait`.
     ///
     /// # Errors
-    /// [`PlatformError::Ended`] once the OS ended the share; encoder or OS
-    /// failures otherwise.
+    /// [`PlatformError::Ended`] once the OS ended the share,
+    /// [`PlatformError::Stopped`] once the user stopped it from the OS
+    /// surface showing it; encoder or OS failures otherwise.
     fn next_frame(&mut self, wait: Duration) -> Result<Option<EncodedFrame>, PlatformError>;
 
     /// Aim capture and encoding at `target` from the next frame on.

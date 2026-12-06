@@ -99,6 +99,19 @@ fn closed_pipe_is_ended() {
 }
 
 #[test]
+fn user_stop_record_is_stopped() {
+    // `Capture.kt` writes it just before closing, when Stop was pressed in
+    // Carrova's notification.
+    let bytes = [record(0, 1, b"frame"), record(4, 0, &[])].concat();
+    let mut pipe = bytes.as_slice();
+    assert!(read_record(&mut pipe).is_ok());
+    assert!(matches!(
+        read_record(&mut pipe),
+        Err(PlatformError::Stopped)
+    ));
+}
+
+#[test]
 fn first_frame_waits_for_a_key() {
     let mut newest = Newest::default();
     newest.push(frame(false, 1));

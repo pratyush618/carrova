@@ -38,6 +38,12 @@ class CaptureTest {
     }
 
     @Test
+    fun stop_record_is_empty_with_its_flag() {
+        // android/capture.rs reads flag 4 as the user's Stop.
+        assertArrayEquals(bytes(0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0), record(FLAG_STOPPED, 0, ByteArray(0)))
+    }
+
+    @Test
     fun fit_caps_the_long_edge() {
         assertEquals(1080 to 1920, fit(1440, 2560, 3840, 2160, 100))
         assertEquals(1920 to 864, fit(2400, 1080, 1920, 1080, 100))

@@ -88,20 +88,28 @@ pub(super) const DEFAULT_DECODERS: [Codec; 1] = [Codec::Vp8];
 /// The largest picture a viewer asks for (long edge ≤ 1920 px).
 const MAX_SIZE: Size = Size { w: 1920, h: 1080 };
 
-/// Start capturing this screen in `codec`, at most `max_size` (the OS may
-/// ask its user first, unless the saved portal token lets it skip that).
-/// A new token is kept while some device may always view this screen.
+/// Start capturing this screen for `device` in `codec`, at most
+/// `max_size` (the OS may ask its user first, unless the saved portal
+/// token lets it skip that). A new token is kept while some device may
+/// always view this screen.
 fn start_capture(
     shared: &Shared,
+    device: &DeviceId,
     codec: Codec,
     max_size: Option<Size>,
 ) -> Result<Box<dyn ScreenCapture>, PlatformError> {
+    // Named on the OS surface showing the share (Android's notification).
+    let peer = (shared.peers().iter())
+        .find(|p| p.id() == *device)
+        .map(|p| p.record.name.clone())
+        .unwrap_or_default();
     let platform = &**shared.platform();
     let restore_token = token::load(platform);
     let capture = platform.start_screen_capture(&CaptureRequest {
         max_size: max_size.unwrap_or(MAX_SIZE),
         codecs: vec![codec],
         restore_token: restore_token.clone(),
+        peer,
     })?;
     if let Some(new) = capture.restore_token()
         && Some(&new) != restore_token.as_ref()
@@ -118,6 +126,8 @@ fn capture_failed(e: &PlatformError) -> StopReason {
     match e {
         PlatformError::Denied => StopReason::OsDenied,
         PlatformError::Ended => StopReason::OsEnded,
+        // Stop on the OS surface (Android's notification) is the in-app Stop.
+        PlatformError::Stopped => StopReason::User,
         _ => StopReason::Unsupported,
     }
 }

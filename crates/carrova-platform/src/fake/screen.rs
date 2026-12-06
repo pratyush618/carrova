@@ -50,7 +50,10 @@ struct ScreenState {
     denied: bool,
     events: Vec<CaptureEvent>,
     size: Size,
-    ended: bool,
+    /// The running capture's viewer ([`CaptureRequest::peer`]).
+    peer: Option<String>,
+    /// Why the running capture's next pull fails, if it does.
+    end: Option<fn() -> PlatformError>,
     /// Frames captured so far (the last frame's number).
     captured: u64,
     /// Frames the screen produced since the last pull ([`FakePlatform::capture_frames`]).
@@ -66,7 +69,8 @@ impl Default for ScreenState {
             denied: false,
             events: Vec::new(),
             size: Size { w: 0, h: 0 },
-            ended: false,
+            peer: None,
+            end: None,
             captured: 0,
             pending: 0,
             force_key: false,
@@ -96,6 +100,7 @@ impl FakeScreen {
             encoders: std::mem::take(&mut s.encoders),
             events: std::mem::take(&mut s.events),
             size: req.max_size,
+            peer: Some(req.peer.clone()),
             ..ScreenState::default()
         };
         s.events.push(CaptureEvent::Started);
@@ -127,8 +132,8 @@ impl ScreenCapture for FakeCapture {
 
     fn next_frame(&mut self, _wait: Duration) -> Result<Option<EncodedFrame>, PlatformError> {
         let mut s = self.screen.state();
-        if s.ended {
-            return Err(PlatformError::Ended);
+        if let Some(end) = s.end {
+            return Err(end());
         }
         s.captured += s.pending.max(1);
         s.pending = 0;
@@ -197,7 +202,21 @@ impl FakePlatform {
     /// Pretend the OS ended the share: the running capture's next pull
     /// fails with [`PlatformError::Ended`] (a new capture starts live).
     pub fn end_capture(&self) {
-        self.screen.state().ended = true;
+        self.screen.state().end = Some(|| PlatformError::Ended);
+    }
+
+    /// Pretend the user pressed Stop on the OS surface showing the share
+    /// (Android's notification): the running capture's next pull fails
+    /// with [`PlatformError::Stopped`] (a new capture starts live).
+    pub fn stop_capture_by_user(&self) {
+        self.screen.state().end = Some(|| PlatformError::Stopped);
+    }
+
+    /// The viewer the last capture was started for
+    /// ([`CaptureRequest::peer`]); `None` before any capture.
+    #[must_use]
+    pub fn capture_peer(&self) -> Option<String> {
+        self.screen.state().peer.clone()
     }
 
     /// Pretend the screen produced `n` frames since the last pull; the

@@ -140,7 +140,7 @@ impl Asking<'_> {
                     CoreError::ScreenUnavailable,
                 ));
             };
-            match start_capture(self.shared, codec, max_size) {
+            match start_capture(self.shared, &self.device, codec, max_size) {
                 Ok(capture) => (codec, Some(capture)),
                 Err(e) => return Err(stop(&mut stream, capture_failed(&e), e.into())),
             }

@@ -8,6 +8,10 @@
     <string name="send_clipboard">Send clipboard</string>
     <string name="pause">Pause</string>
     <string name="resume">Resume</string>
+    <string name="sharing_title">%1$s is viewing this screen</string>
+    <string name="sharing_someone">A linked device</string>
+    <string name="sharing_view_only">View only</string>
+    <string name="stop">Stop</string>
     <string name="too_big_to_share">Too big to share</string>
     <string name="remind_channel">Access reminders</string>
     <string name="remind_notifications">Carrova needs notification access</string>
