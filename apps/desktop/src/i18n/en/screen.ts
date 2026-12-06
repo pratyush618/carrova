@@ -42,6 +42,7 @@ export const screen = {
       stopped_viewing: '{{name}} stopped viewing this screen',
       stopped_showing: '{{name}} stopped showing its screen',
     },
+    minutes_zero: 'Watched for less than a minute.',
     minutes_one: 'Watched for {{count}} min.',
     minutes_other: 'Watched for {{count}} min.',
     /** `EndedWhy`. */
