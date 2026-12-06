@@ -13,7 +13,7 @@ use carrova_link::{
     recv_screen, send_screen,
 };
 use carrova_platform::{Codec, ScreenCapture, Size};
-use carrova_transport::Stream;
+use carrova_transport::{Stream, TransportError};
 
 use super::live::Live;
 use super::table::{NewSession, Role, ScreenSessionId};
@@ -116,6 +116,16 @@ pub(crate) fn serve(
     }
 }
 
+/// Whether the requester withdrew its request: it sent `Stop` or dropped
+/// the lane (anything else it sends while waiting is skipped).
+fn request_gone(stream: &mut Stream) -> bool {
+    match recv_screen(stream, Duration::from_millis(1)) {
+        Ok(ScreenMsg::Stop { .. }) => true,
+        Ok(_) | Err(LinkError::Transport(TransportError::Timeout)) => false,
+        Err(_) => true,
+    }
+}
+
 fn answer(stream: &mut Stream, answer: ScreenAnswer) -> Result<()> {
     Ok(send_screen(stream, &ScreenMsg::Answer(answer))?)
 }
@@ -179,17 +189,23 @@ impl Target<'_> {
             };
             let sink = &**self.shared.engine.sink();
             let expiry = self.shared.config.ask_expiry;
+            let withdrawn = || {
+                self.closed.is_cancelled()
+                    || self.shared.screens.stopping(id).is_some()
+                    || request_gone(stream)
+            };
             let given = self
                 .shared
                 .asks
-                .ask(sink, self.device, kind, expiry, self.closed);
+                .ask(sink, self.device, kind, expiry, withdrawn);
             let refusal = match given {
                 Some(Answer::Accept) => None,
                 Some(Answer::Decline) => Some(ScreenAnswer::Decline),
                 None => Some(ScreenAnswer::Expired),
             };
             if let Some(refusal) = refusal {
-                answer(stream, refusal)?;
+                // Best effort: a withdrawn request may have dropped the lane.
+                let _ = answer(stream, refusal);
                 return Ok(None);
             }
         }

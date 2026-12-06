@@ -517,6 +517,59 @@ fn viewer_lane_drop_ends_sharer_session() {
     assert!(sh.screen_sessions().is_empty());
 }
 
+/// Low asks high (which asks its user) over a raw lane, then withdraws
+/// the request with `withdraw` while the ask is up: the ask closes at
+/// once, long before it would expire, and cannot be answered any more.
+/// `withdraw` returns the lane if it keeps it open.
+fn withdrawn_while_asked(withdraw: impl FnOnce(Stream) -> Option<Stream>) {
+    let (_low, high, sh, conn) = raw_viewer(FeatureState::Ask);
+    let mut lane = open_lane(&conn, LaneKind::Screen).unwrap();
+    let request = ScreenMsg::Request {
+        kind: SessionKind::View,
+        push: false,
+        codecs: vec![Codec::Vp8],
+        max_size: None,
+    };
+    send_screen(&mut lane, &request).unwrap();
+    wait_until("the screen ask", || !screen_asks(&high).is_empty());
+    let (ask, _) = screen_asks(&high)[0];
+
+    let withdrawn = Instant::now();
+    let _kept = withdraw(lane);
+
+    high.wait(
+        "ask withdrawn",
+        |e| matches!(e, Event::AskExpired { ask: a } if *a == ask),
+    );
+    assert!(
+        withdrawn.elapsed() < Duration::from_secs(2),
+        "{:?}",
+        withdrawn.elapsed()
+    );
+    assert!(matches!(
+        sh.answer(ask, Answer::Accept),
+        Err(CoreError::AskGone)
+    ));
+    assert!(high.platform.inner.capture_events().is_empty());
+}
+
+#[test]
+fn dropped_request_withdraws_ask() {
+    withdrawn_while_asked(|_lane| None);
+}
+
+#[test]
+fn stopped_request_withdraws_ask() {
+    withdrawn_while_asked(|mut lane| {
+        let stop = ScreenMsg::Stop {
+            reason: StopReason::User,
+        };
+        send_screen(&mut lane, &stop).unwrap();
+        // Kept open: the stop alone withdraws it.
+        Some(lane)
+    });
+}
+
 #[test]
 fn capture_dropped_when_session_ends() {
     let l = linked(FeatureState::Ask, FeatureState::On);

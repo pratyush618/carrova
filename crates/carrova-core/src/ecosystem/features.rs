@@ -270,11 +270,9 @@ impl Lane {
     fn ask(&self, kind: AskKind) -> OfferAnswer {
         let sink = &**self.shared.engine.sink();
         let expiry = self.shared.config.ask_expiry;
-        match self
-            .shared
-            .asks
-            .ask(sink, self.device, kind, expiry, &self.closed)
-        {
+        match self.shared.asks.ask(sink, self.device, kind, expiry, || {
+            self.closed.is_cancelled()
+        }) {
             Some(Answer::Accept) => OfferAnswer::Accept { resume_from: 0 },
             Some(Answer::Decline) => OfferAnswer::Decline,
             None => OfferAnswer::Expired,
