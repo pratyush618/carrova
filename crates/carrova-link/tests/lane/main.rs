@@ -256,7 +256,7 @@ fn malformed_session_refused_unknown() {
     let (a, b) = linked();
     thread::scope(|s| {
         let server = s.spawn(|| {
-            for _ in 0..3 {
+            for _ in 0..4 {
                 let got = accept_lane(&b, &Open, T).map(|(k, _, _)| k);
                 assert!(matches!(
                     got,
@@ -268,10 +268,22 @@ fn malformed_session_refused_unknown() {
         let unknown = LaneReply::Refused(RefuseReason::Unknown);
         assert_eq!(raw_reply_any(&a, &open("seven")), unknown);
         assert_eq!(raw_reply_any(&a, &open(vec![7_u8; 15])), unknown);
+        let short = ciborium::Value::Bytes(vec![7; 15]);
+        assert_eq!(raw_reply_any(&a, &open(short)), unknown);
         assert_eq!(raw_reply_any(&a, &open(vec![300_u16; 16])), unknown);
         ping(&a).unwrap();
         server.join().unwrap();
     });
+}
+
+#[test]
+fn session_id_is_a_byte_string() {
+    let mut out = Vec::new();
+    ciborium::into_writer(&SessionId([7; 16]), &mut out).unwrap();
+    let value: ciborium::Value = ciborium::from_reader(out.as_slice()).unwrap();
+    assert_eq!(value.as_bytes().map(Vec::len), Some(16), "{value:?}");
+    let back: SessionId = ciborium::from_reader(out.as_slice()).unwrap();
+    assert_eq!(back, SessionId([7; 16]));
 }
 
 #[test]

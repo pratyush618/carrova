@@ -158,3 +158,98 @@ fn pick_none_without_common_codec() {
     assert_eq!(pick_codec(&[], &[Codec::Vp8]), None);
     assert_eq!(pick_codec(&[Codec::Vp8], &[]), None);
 }
+
+/// Wire names a newer peer might add inside known messages.
+#[derive(Serialize)]
+enum NewerNested {
+    Stop {
+        reason: &'static str,
+    },
+    Request {
+        kind: &'static str,
+        push: bool,
+        codecs: Vec<&'static str>,
+        max_size: Option<Size>,
+    },
+    Paused {
+        reason: &'static str,
+    },
+}
+
+/// Send `msg` raw on a fresh `Screen` lane and return what the peer reads.
+fn read_back(msg: &NewerNested) -> ScreenMsg {
+    let (a, b) = linked();
+    thread::scope(|s| {
+        let peer = s.spawn(|| {
+            let (_, _, mut stream) = accept_lane(&b, &Open, T).unwrap();
+            recv_screen(&mut stream, T).unwrap()
+        });
+        let mut lane = open_lane(&a, LaneKind::Screen).unwrap();
+        lane.send(msg).unwrap();
+        peer.join().unwrap()
+    })
+}
+
+#[test]
+fn stop_with_unknown_reason_still_stops() {
+    let got = read_back(&NewerNested::Stop { reason: "Meteor" });
+    assert_eq!(
+        got,
+        ScreenMsg::Stop {
+            reason: StopReason::Unknown
+        }
+    );
+    let got = read_back(&NewerNested::Paused { reason: "Meteor" });
+    assert_eq!(
+        got,
+        ScreenMsg::Paused {
+            reason: PauseReason::Unknown
+        }
+    );
+}
+
+#[test]
+fn request_with_unknown_codec_keeps_known_ones() {
+    let got = read_back(&NewerNested::Request {
+        kind: "View",
+        push: false,
+        codecs: vec!["av1", "vp8"],
+        max_size: None,
+    });
+    let ScreenMsg::Request { codecs, .. } = got else {
+        panic!("not a request: {got:?}");
+    };
+    assert_eq!(codecs, [Codec::Unknown, Codec::Vp8]);
+    assert_eq!(pick_codec(&[Codec::Vp8], &codecs), Some(Codec::Vp8));
+}
+
+#[test]
+fn unknown_session_kind_decodes() {
+    let got = read_back(&NewerNested::Request {
+        kind: "Hologram",
+        push: true,
+        codecs: vec![],
+        max_size: None,
+    });
+    assert!(
+        matches!(
+            got,
+            ScreenMsg::Request {
+                kind: SessionKind::Unknown,
+                push: true,
+                ..
+            }
+        ),
+        "{got:?}"
+    );
+}
+
+#[test]
+fn pick_codec_ignores_unknown() {
+    let unknown = [Codec::Unknown];
+    assert_eq!(pick_codec(&unknown, &unknown), None);
+    assert_eq!(
+        pick_codec(&[Codec::Unknown, Codec::Vp8], &[Codec::Unknown, Codec::Vp8]),
+        Some(Codec::Vp8)
+    );
+}

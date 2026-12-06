@@ -51,9 +51,10 @@ pub enum LaneKind {
 }
 
 /// One approved screen session, drawn by the device being seen; binds the
-/// session's `Video` and `Input` lanes to it. Its `Debug` never shows the bytes.
+/// session's `Video` and `Input` lanes to it. A CBOR byte string on the wire;
+/// its `Debug` never shows the bytes.
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct SessionId(pub [u8; 16]);
+pub struct SessionId(#[serde(with = "serde_bytes")] pub [u8; 16]);
 
 impl fmt::Debug for SessionId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

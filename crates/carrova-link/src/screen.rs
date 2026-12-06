@@ -26,6 +26,9 @@ pub enum SessionKind {
     Kvm,
     /// Use the phone as the computer's touchpad.
     Touchpad,
+    /// A kind sent by a newer peer.
+    #[serde(other)]
+    Unknown,
 }
 
 /// One message on a `Screen` lane.
@@ -123,6 +126,9 @@ pub enum PauseReason {
     Locked,
     /// Protected content is on screen.
     Protected,
+    /// A reason sent by a newer peer.
+    #[serde(other)]
+    Unknown,
 }
 
 /// Why a session ended.
@@ -144,6 +150,9 @@ pub enum StopReason {
     OsEnded,
     /// The app quit.
     Quit,
+    /// A reason sent by a newer peer.
+    #[serde(other)]
+    Unknown,
 }
 
 /// Send `msg` on a `Screen` lane.
@@ -164,7 +173,7 @@ pub fn recv_screen(stream: &mut Stream, t: Duration) -> Result<ScreenMsg, LinkEr
 }
 
 /// The codec to use: the first of `[H264, Vp8]` the sharer can encode and
-/// the viewer can decode.
+/// the viewer can decode (never [`Codec::Unknown`]).
 #[must_use]
 pub fn pick_codec(encodable: &[Codec], decodable: &[Codec]) -> Option<Codec> {
     [Codec::H264, Codec::Vp8]

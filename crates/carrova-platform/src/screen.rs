@@ -15,6 +15,9 @@ pub enum Codec {
     H264,
     /// VP8.
     Vp8,
+    /// A codec sent by a newer peer; never picked.
+    #[serde(other)]
+    Unknown,
 }
 
 /// A picture size in pixels.
