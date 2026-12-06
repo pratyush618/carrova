@@ -14,6 +14,7 @@ mod peer;
 mod phone;
 mod policy;
 mod retry;
+mod screen;
 mod sink;
 mod supervisor;
 
@@ -31,4 +32,9 @@ pub use peer::{LinkedPeer, PeerSource, PeerState, PresenceSource, SeenPeer};
 pub use phone::{CallView, NotifyApps, PhoneSettings, RingHere, SyncWindow};
 pub(crate) use policy::POLICY_DIR;
 pub use policy::PolicyStore;
+pub(crate) use screen::clear_token_unless;
+pub use screen::{
+    FrameOutcome, FrameSink, NoFrames, Role, ScreenEvent, ScreenSessionId, ScreenSessionView,
+    ScreenSettings, WhoCanAsk,
+};
 pub use supervisor::{HandoffItem, Supervisor, SupervisorConfig};

@@ -4,11 +4,11 @@
 //! outside any supervisor here, so no sender check runs).
 
 use carrova_core::CoreError;
-use carrova_core::ecosystem::{HandoffItem, PeerState, Supervisor};
+use carrova_core::ecosystem::{HandoffItem, PeerState, Supervisor, SupervisorConfig};
 use carrova_link::Feature;
 use carrova_link::{
-    FeatureState, FileOffer, Handoff, LinkError, PolicyDoc, RefuseReason, RingMsg, offer_file,
-    send_handoff, send_ring,
+    FeatureState, FileOffer, Handoff, LaneKind, LinkError, PolicyDoc, RefuseReason, RingMsg,
+    SessionId, offer_file, open_lane, open_lane_for, send_handoff, send_ring,
 };
 use carrova_transport::Connection;
 
@@ -61,16 +61,32 @@ fn ring_off_on_the_peer_refuses_the_ring() {
 /// High runs with `off` turned off for low (clipboard stays on, so the
 /// link is allowed); low dials it outside any supervisor.
 fn receiver_with_off(off: &[Feature]) -> (Device, Device, Supervisor, Connection) {
+    let off = off.iter().map(|f| (*f, FeatureState::Off));
+    receiver_with(off, fast())
+}
+
+/// High runs with `config` and the phone defaults changed by `set` for
+/// low; low dials it outside any supervisor.
+fn receiver_with(
+    set: impl IntoIterator<Item = (Feature, FeatureState)>,
+    config: SupervisorConfig,
+) -> (Device, Device, Supervisor, Connection) {
     let (low, high, secret) = pair(&PolicyDoc::phone_defaults());
     let mut doc = PolicyDoc::phone_defaults();
-    for f in off {
-        doc.features.insert(*f, FeatureState::Off);
-    }
+    doc.features.extend(set);
     high.set_policy(&low.id, &doc);
-    let sh = high.start(fast());
+    let sh = high.start(config);
     let conn = low.dial(&high, &sh, &secret);
     high.wait("linked", link_up(&low.id));
     (low, high, sh, conn)
+}
+
+/// The desktop app's supervisor: it serves screen sessions.
+fn with_screens() -> SupervisorConfig {
+    SupervisorConfig {
+        screen_sessions: true,
+        ..fast()
+    }
 }
 
 fn offer() -> FileOffer {
@@ -137,4 +153,58 @@ fn plain_file_is_declined_unasked_when_only_handoff_is_on() {
     assert!(matches!(offer_evil(&conn), Err(LinkError::Declined)));
     assert_untouched(&low, &high, &sh, &conn);
     assert!(!high.home.join("Downloads/run.sh").exists());
+}
+
+#[test]
+fn headless_supervisor_refuses_screen_lane() {
+    let (low, high, sh, conn) = receiver_with([(Feature::Screen, FeatureState::On)], fast());
+
+    assert_refused(&open_lane(&conn, LaneKind::Screen));
+    assert_untouched(&low, &high, &sh, &conn);
+}
+
+#[test]
+fn screen_lane_refused_when_screen_and_input_off() {
+    let off = [
+        (Feature::Screen, FeatureState::Off),
+        (Feature::Input, FeatureState::Off),
+    ];
+    let (low, high, sh, conn) = receiver_with(off, with_screens());
+    assert_refused(&open_lane(&conn, LaneKind::Screen));
+    assert_untouched(&low, &high, &sh, &conn);
+
+    // Either feature not off admits the lane.
+    for on in [
+        (Feature::Screen, FeatureState::Ask),
+        (Feature::Input, FeatureState::Ask),
+    ] {
+        let (low, high, sh, conn) = receiver_with([off[0], off[1], on], with_screens());
+        assert!(open_lane(&conn, LaneKind::Screen).is_ok(), "{on:?}");
+        assert_untouched(&low, &high, &sh, &conn);
+    }
+}
+
+#[test]
+fn video_lane_without_session_refused() {
+    let on = [(Feature::Screen, FeatureState::On)];
+    let (low, high, sh, conn) = receiver_with(on, with_screens());
+
+    assert_refused(&open_lane(&conn, LaneKind::Video));
+    let session = SessionId([3; 16]);
+    assert_refused(&open_lane_for(&conn, LaneKind::Video, session));
+    assert_untouched(&low, &high, &sh, &conn);
+}
+
+#[test]
+fn input_lane_refused_in_3a() {
+    let on = [
+        (Feature::Screen, FeatureState::On),
+        (Feature::Input, FeatureState::Ask),
+    ];
+    let (low, high, sh, conn) = receiver_with(on, with_screens());
+
+    assert_refused(&open_lane(&conn, LaneKind::Input));
+    let session = SessionId([3; 16]);
+    assert_refused(&open_lane_for(&conn, LaneKind::Input, session));
+    assert_untouched(&low, &high, &sh, &conn);
 }

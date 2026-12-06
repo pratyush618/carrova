@@ -10,12 +10,12 @@ use std::process::ExitCode;
 use std::str::FromStr;
 use std::sync::Arc;
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, bail};
 use carrova_core::devices::{DeviceRecord, KnownDevices};
 use carrova_core::ecosystem::{
-    HandoffItem, PeerState, SupervisorHandle, attach_or_start, link_with_code,
+    HandoffItem, PeerState, ScreenSessionView, SupervisorHandle, attach_or_start, link_with_code,
 };
 use carrova_core::presence::Presence;
 use carrova_core::{Cancel, Engine, Ticket};
@@ -153,6 +153,9 @@ pub struct StatusRow {
     /// Milliseconds to the device and back (`--ping`, linked devices only).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ping_ms: Option<u128>,
+    /// Its live screen sessions with this device.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub screen: Vec<ScreenSessionView>,
 }
 
 /// `carrova link status | serve`
@@ -242,6 +245,7 @@ pub fn features(
 fn status(out: &mut impl Write, format: OutputFormat, ping: bool) -> Result<ExitCode> {
     let handle = host(&engine(format)?)?;
     let peers = handle.status()?;
+    let sessions = handle.screen_sessions()?;
     let rows = peers
         .iter()
         .zip(linked_device_views(&peers))
@@ -251,14 +255,29 @@ fn status(out: &mut impl Write, format: OutputFormat, ping: bool) -> Result<Exit
             } else {
                 None
             };
-            Ok(StatusRow { device, ping_ms })
+            let screen = (sessions.iter())
+                .filter(|s| s.device == peer.id)
+                .cloned()
+                .collect();
+            Ok(StatusRow {
+                device,
+                ping_ms,
+                screen,
+            })
         })
         .collect::<Result<Vec<_>>>()?;
     match format {
         OutputFormat::Json => print_json(out, &rows)?,
-        OutputFormat::Human => render::status(out, &rows)?,
+        OutputFormat::Human => render::status(out, &rows, now_ms())?,
     }
     Ok(ExitCode::SUCCESS)
+}
+
+/// Now, in milliseconds since the Unix epoch.
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
 }
 
 /// `carrova link serve`: host the supervisor until Ctrl-C.
@@ -298,7 +317,7 @@ fn linked(to: &str, format: OutputFormat) -> Result<(Host, DeviceRecord)> {
 /// The user's supervisor, announced on the LAN while this process hosts
 /// it (as the app does): the higher key only listens, so its peer must
 /// find it by presence.
-struct Host {
+pub(crate) struct Host {
     handle: SupervisorHandle,
     _presence: Option<Presence>,
 }
@@ -312,7 +331,7 @@ impl Deref for Host {
 }
 
 /// [`attach_or_start`], with presence while the supervisor runs here.
-fn host(engine: &Engine) -> Result<Host> {
+pub(crate) fn host(engine: &Engine) -> Result<Host> {
     let handle = attach_or_start(engine.clone())?;
     let presence = matches!(handle, SupervisorHandle::Local(_)).then(|| Presence::start(engine));
     Ok(Host {
@@ -368,7 +387,7 @@ fn sent(
 /// Events of a supervisor hosted here print as JSON lines with `--json`;
 /// the human renderer prints no link events (verbosity only affects
 /// session events, which link commands never emit).
-fn engine(format: OutputFormat) -> Result<Engine> {
+pub(crate) fn engine(format: OutputFormat) -> Result<Engine> {
     let platform: Arc<dyn Platform> = Arc::from(seams::platform()?);
     let sink = Arc::new(CliSink::new(format, 0));
     Ok(Engine::new(platform, Vec::new(), sink))

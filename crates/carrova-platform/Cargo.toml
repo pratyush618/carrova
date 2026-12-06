@@ -32,6 +32,13 @@ x11rb = { workspace = true }
 wl-clipboard-rs = { workspace = true }
 # Call audio side: PipeWire's graph from `pw-dump`.
 serde_json = { workspace = true }
+# Screen sharing: realtime VP8 over the system libvpx (feature `screen`).
+vpx-rs = { workspace = true, optional = true }
+# Screen capture on Wayland: ScreenCast portal + PipeWire (feature `screen`).
+ashpd = { workspace = true, optional = true }
+futures-channel = { workspace = true, optional = true }
+futures-util = { workspace = true, optional = true }
+pipewire = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
 # Clipboard, Downloads, ring, multicast lock through Kotlin glue (ADR 0003).
@@ -60,6 +67,16 @@ winreg = { workspace = true }
 fake = []
 # TypeScript bindings (ts-rs) for the types front-ends receive.
 ts = ["dep:ts-rs"]
+# Screen-share media (VP8 via system libvpx, Linux); the desktop app
+# enables it, the CLI does not, Android never has it.
+screen = [
+  "dep:vpx-rs",
+  "dep:ashpd",
+  "dep:futures-channel",
+  "dep:futures-util",
+  "dep:pipewire",
+  "x11rb/shm",
+]
 
 [dev-dependencies]
 ciborium = { workspace = true }

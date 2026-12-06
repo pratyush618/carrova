@@ -107,6 +107,10 @@ pub struct LinkedPeer {
     /// The phone features it lacks the access for (it said so on the link).
     #[serde(default)]
     pub missing: Vec<Feature>,
+    /// `Some(false)` once it refused a screen session as unknown on this
+    /// link (an older Carrova: "Update Carrova on it to share screens").
+    #[serde(default)]
+    pub screen_supported: Option<bool>,
 }
 
 /// A live link.
@@ -123,6 +127,8 @@ pub(super) struct Link {
     pub(super) handoff_files: Vec<FileOffer>,
     /// What the device's phone gives this side (memory only).
     pub(super) mirror: Mirror,
+    /// Whether it serves screen sessions, once it refused one as unknown.
+    pub(super) screen_supported: Option<bool>,
 }
 
 /// How many texts [`SentTexts`] remembers.
@@ -200,7 +206,7 @@ impl Peer {
 
     /// Whether this side allows it any feature (only then is it dialled).
     pub(super) fn wanted(&self) -> bool {
-        Feature::PHASE2
+        Feature::PHASE3
             .iter()
             .any(|&f| self.local.get(f) != FeatureState::Off)
     }
@@ -228,6 +234,7 @@ impl Peer {
                 .as_ref()
                 .map(|l| l.mirror.missing())
                 .unwrap_or_default(),
+            screen_supported: self.link.as_ref().and_then(|l| l.screen_supported),
         }
     }
 }

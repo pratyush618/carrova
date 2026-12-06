@@ -35,7 +35,7 @@ vi.mock('@tauri-apps/api/window', () => ({
   getCurrentWindow: () => ({ label: 'main' }),
 }));
 
-const { detectHost } = await import('@/engine/hosts');
+const { detectHost, windowOf } = await import('@/engine/hosts');
 
 describe('the Tauri host', () => {
   it('keeps one note pop-up when notes arrive together: the newest', async () => {
@@ -44,5 +44,19 @@ describe('the Tauri host', () => {
     // Let any window still being created land.
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect([...windows.open].map((w) => w.url)).toEqual(['index.html?key=b']);
+  });
+});
+
+describe('which window this is', () => {
+  it('names the call, the share bar and each viewer by its session', () => {
+    expect(windowOf('main')).toEqual({ window: 'main' });
+    expect(windowOf('call')).toEqual({ window: 'call' });
+    expect(windowOf('sharebar')).toEqual({ window: 'sharebar' });
+    expect(windowOf('viewer-12')).toEqual({ window: 'viewer', screenSession: 12 });
+    expect(windowOf('viewer-')).toEqual({ window: 'main' });
+  });
+
+  it('opens screen windows of their own in the app', () => {
+    expect(detectHost().screenWindows).toBe(true);
   });
 });

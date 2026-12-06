@@ -29,6 +29,15 @@ pub struct TrayModel {
     pub nearby_count: Option<u32>,
     /// A linked phone's call in progress.
     pub call: Option<TrayCall>,
+    /// This screen is being seen: the indicator, always on top.
+    pub live: Option<TrayLive>,
+}
+
+/// This screen being seen, as the tray shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TrayLive {
+    /// The viewing device's name, as it gave it (escape before rendering).
+    pub peer: String,
 }
 
 /// A call in progress, as the tray shows it: never who is on it (the
@@ -49,7 +58,8 @@ pub struct TrayRequest {
 /// One tray menu item.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TrayItem {
-    /// Stable id the front-end dispatches on: `request` (a status line),
+    /// Stable id the front-end dispatches on: `live` (a status line),
+    /// `live_stop`, `request` (a status line),
     /// `review`, `decline`, `call` (a status line), `call_mute`,
     /// `call_end`, `moving` (a status line), `open`, `send`, `nearby`, `pause`,
     /// `visibility` (a submenu of the [`VISIBILITY_ITEMS`] ids), `quit`.
@@ -94,8 +104,9 @@ pub fn tray_visibility(id: &str) -> Option<VisibilityChoice> {
         .map(|(choice, _)| *choice)
 }
 
-/// The tray menu: the waiting move request (it lasts two minutes), a
-/// running call, a running move's status line, then the everyday items.
+/// The tray menu: this screen being seen (the indicator), the waiting move
+/// request (it lasts two minutes), a running call, a running move's status
+/// line, then the everyday items.
 #[must_use]
 pub fn tray_menu(model: &TrayModel) -> Vec<TrayItem> {
     let item = |id, label: &str, separated| TrayItem {
@@ -107,6 +118,19 @@ pub fn tray_menu(model: &TrayModel) -> Vec<TrayItem> {
         children: Vec::new(),
     };
     let mut menu = Vec::new();
+    if let Some(live) = &model.live {
+        menu.extend([
+            TrayItem {
+                enabled: false,
+                ..item(
+                    "live",
+                    &format!("{} is viewing this screen", live.peer),
+                    false,
+                )
+            },
+            item("live_stop", "Stop sharing", false),
+        ]);
+    }
     if let Some(request) = &model.request {
         menu.extend([
             TrayItem {
@@ -114,7 +138,7 @@ pub fn tray_menu(model: &TrayModel) -> Vec<TrayItem> {
                 ..item(
                     "request",
                     &format!("{} wants to send you its setup", request.peer),
-                    false,
+                    !menu.is_empty(),
                 )
             },
             item("review", "Review", false),
@@ -171,7 +195,9 @@ pub fn tray_menu(model: &TrayModel) -> Vec<TrayItem> {
 /// The tray icon's tooltip.
 #[must_use]
 pub fn tray_tooltip(model: &TrayModel) -> &'static str {
-    if model.moving {
+    if model.live.is_some() {
+        "Carrova · Sharing this screen"
+    } else if model.moving {
         "Carrova · Moving files"
     } else {
         "Carrova"

@@ -163,6 +163,22 @@ pub enum CoreError {
     /// No file with that id is waiting to be sent again.
     #[error("linked devices: that file is no longer waiting to be sent again")]
     NothingToRetry,
+    /// The other device runs an older Carrova that does not know this
+    /// (screen sessions): update it there.
+    #[error("linked devices: the other device's Carrova is too old for this; update it")]
+    PeerTooOld,
+    /// A screen session already runs with that device, or this screen (or
+    /// theirs) is already shared.
+    #[error("linked devices: a screen session is already running")]
+    ScreenBusy,
+    /// Screen sessions cannot run here or there now: a side without an
+    /// app to show the picture and the indicator (`carrova link serve`),
+    /// no codec both sides share, or a side that refused it before asking.
+    #[error("linked devices: screen sharing is not available with this device")]
+    ScreenUnavailable,
+    /// The screen session already ended.
+    #[error("linked devices: that screen session has already ended")]
+    ScreenEnded,
     /// The computer reached is not the one whose QR code was scanned.
     #[error("this is not the computer you scanned")]
     KeyMismatch,

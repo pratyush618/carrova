@@ -37,7 +37,7 @@ type ActionNote = 'clipSent' | 'actionFailed' | 'reminded' | 'remindFailed';
 /** One linked device's page; empty until the list has it (and after it is forgotten). */
 export function DeviceRoute({ id }: { readonly id: string }) {
   const { t } = useTranslation();
-  const { linked, devices } = useControllers();
+  const { linked, devices, screen } = useControllers();
   const host = useHost();
   const nav = useNav();
   const port = usePort();
@@ -106,6 +106,12 @@ export function DeviceRoute({ id }: { readonly id: string }) {
           },
           onCallAudio: () => {
             nav.open({ kind: 'calls-setup' });
+          },
+          onViewScreen: () => {
+            screen.view(id);
+          },
+          onShareScreen: () => {
+            screen.share(id);
           },
         }}
       />

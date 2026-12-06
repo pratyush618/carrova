@@ -3,8 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use carrova_link::ReceivedClip;
 use carrova_platform::{LocalStream, Platform};
@@ -99,17 +98,12 @@ impl ControlClient {
     }
 }
 
-/// Connect to `socket`, waiting a little for a supervisor that is still
-/// starting.
+/// Connect to `socket` (one try): this client's host listened once, so a
+/// refusal means it exited, and the caller attaches again at once (a
+/// [`super::SharedSupervisor`] takes over) instead of waiting on its socket
+/// while no supervisor runs and every event is lost.
 fn dial(platform: &dyn Platform, socket: &Path) -> Result<LocalStream> {
-    let start = Instant::now();
-    loop {
-        match platform.connect_local_socket(socket) {
-            Ok(stream) => return Ok(stream),
-            Err(_) if start.elapsed() < CONNECT_WAIT => thread::sleep(CONNECT_RETRY),
-            Err(e) => return Err(e.into()),
-        }
-    }
+    Ok(platform.connect_local_socket(socket)?)
 }
 
 fn exchange(stream: &mut LocalStream, request: &ControlRequest) -> Result<ControlResponse> {

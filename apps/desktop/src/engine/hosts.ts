@@ -94,6 +94,18 @@ const tauriHost: DesktopHost = {
 /** The call window's label (`crate::call_window::CALL_WINDOW`). */
 const CALL_WINDOW = 'call';
 
+/** The share bar's window label, and the viewer windows' (`viewer-<session id>`). */
+const SHAREBAR_WINDOW = 'sharebar';
+const VIEWER_WINDOW = /^viewer-(\d+)$/;
+
+/** Which window `label` is, as the app's host names it. */
+export function windowOf(label: string): Pick<DesktopHost, 'window' | 'screenSession'> {
+  if (label === CALL_WINDOW) return { window: 'call' };
+  if (label === SHAREBAR_WINDOW) return { window: 'sharebar' };
+  const viewer = VIEWER_WINDOW.exec(label);
+  return viewer ? { window: 'viewer', screenSession: Number(viewer[1]) } : { window: 'main' };
+}
+
 /** A plain browser (dev server, Playwright): paths are typed; links open in a new tab. */
 const browserHost: DesktopHost = {
   openUrl: (url) => {
@@ -117,8 +129,7 @@ const fakeDialogs: DesktopHost = {
 /** The host for where the UI runs. */
 export function detectHost(): DesktopHost {
   if (isTauri()) {
-    const call = getCurrentWindow().label === CALL_WINDOW;
-    return { ...tauriHost, window: call ? 'call' : 'main' };
+    return { ...tauriHost, ...windowOf(getCurrentWindow().label), screenWindows: true };
   }
   const fake = FAKE_ALLOWED && new URLSearchParams(window.location.search).has('fake');
   return fake ? { ...browserHost, ...fakeDialogs } : browserHost;

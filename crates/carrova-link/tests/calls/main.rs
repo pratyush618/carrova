@@ -23,7 +23,7 @@ fn state_roundtrip() {
     };
     let got = thread::scope(|s| {
         let server = s.spawn(|| {
-            let (kind, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (kind, _, stream) = accept_lane(&b, &Open, T).unwrap();
             assert_eq!(kind, LaneKind::Calls);
             let incoming = recv_calls(stream).unwrap();
             let shown = format!("{incoming:?}");
@@ -63,7 +63,7 @@ fn command(cmd: &CallCommand, answer: &CallReply) -> (CallReply, CallCommand) {
     let (a, b) = linked();
     thread::scope(|s| {
         let server = s.spawn(|| {
-            let (_, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (_, _, stream) = accept_lane(&b, &Open, T).unwrap();
             let CallIncoming::Command(seen, responder) = recv_calls(stream).unwrap() else {
                 panic!("expected a command");
             };
@@ -111,7 +111,7 @@ fn recv_raw(command: CallCommand) -> Result<CallIncoming, LinkError> {
     let (a, b) = linked();
     thread::scope(|s| {
         let server = s.spawn(|| {
-            let (_, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (_, _, stream) = accept_lane(&b, &Open, T).unwrap();
             recv_calls(stream)
         });
         let mut lane = open_lane(&a, LaneKind::Calls).unwrap();
@@ -185,7 +185,7 @@ fn oversized_history_page_is_refused() {
     let (a, b) = linked();
     let got = thread::scope(|s| {
         s.spawn(|| {
-            let (_, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (_, _, stream) = accept_lane(&b, &Open, T).unwrap();
             let CallIncoming::Command(_, r) = recv_calls(stream).unwrap() else {
                 panic!("expected a command");
             };
@@ -226,7 +226,7 @@ fn oversized_sim_list_is_refused() {
     let (a, b) = linked();
     let got = thread::scope(|s| {
         s.spawn(|| {
-            let (_, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (_, _, stream) = accept_lane(&b, &Open, T).unwrap();
             let CallIncoming::Command(_, r) = recv_calls(stream).unwrap() else {
                 panic!("expected a command");
             };
@@ -311,7 +311,7 @@ fn oversized_contacts_list_is_refused() {
     let (a, b) = linked();
     let got = thread::scope(|s| {
         s.spawn(|| {
-            let (_, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (_, _, stream) = accept_lane(&b, &Open, T).unwrap();
             let CallIncoming::Command(_, r) = recv_calls(stream).unwrap() else {
                 panic!("expected a command");
             };

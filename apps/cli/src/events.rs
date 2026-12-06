@@ -115,7 +115,8 @@ impl CliSink {
             | Event::PhoneCall { .. }
             | Event::CallView(_)
             | Event::PhoneCleared { .. }
-            | Event::PhoneAccess { .. } => None,
+            | Event::PhoneAccess { .. }
+            | Event::ScreenSession(_) => None,
         }
     }
 

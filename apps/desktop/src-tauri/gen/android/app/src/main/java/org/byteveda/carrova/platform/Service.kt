@@ -17,6 +17,14 @@ object Service {
         context.stopService(Intent(context, LinkService::class.java))
     }
 
+    /**
+     * Add the `mediaProjection` foreground type, and the notification's Stop, while [viewer] sees
+     * the screen; null drops them again. Adding needs the service running.
+     */
+    fun projecting(viewer: String?) {
+        LinkService.project(viewer)
+    }
+
     /** Whether the user tapped Pause (and not Resume since) in the notification. */
     @JvmStatic
     fun paused(): Boolean = LinkService.pauseTapped

@@ -14,6 +14,7 @@ export const pixel: LinkedDeviceView = {
     { feature: 'handoff', group: 'ask', local: 'ask', remote: 'off', effective: 'off' },
   ],
   missing: [],
+  screen: { kind: 'greyed', reason: 'never' },
 };
 
 /** Desk PC, a linked computer: everything starts off. */
@@ -28,6 +29,7 @@ export const deskPc: LinkedDeviceView = {
     { feature: 'files', group: 'ask', local: 'ask', remote: 'ask', effective: 'ask' },
   ],
   missing: [],
+  screen: { kind: 'greyed', reason: 'cant_share' },
 };
 
 export const pixelInvite: PairInviteView = {

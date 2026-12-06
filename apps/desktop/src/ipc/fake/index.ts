@@ -21,6 +21,7 @@ import * as fx from './fixtures';
 import { fakePhone } from './phone';
 import { FakeReceiver } from './receive';
 import { fakeRequests } from './requests';
+import { fakeScreen } from './screen';
 import { later, realSleep, Runtime, type Sleep } from './runtime';
 import { knownSend, type Scenario } from './scenario';
 import { FakeSender } from './send';
@@ -126,6 +127,7 @@ export function createFakePort(options: FakeOptions = {}): CarrovaPort {
   const {
     cancel: cancelPairing,
     forget: unlink,
+    linked,
     ...ecosystem
   } = fakeEcosystem(runtime, scenario, options.os ?? 'linux');
   const devices = fakeDevices(scenario);
@@ -213,6 +215,7 @@ export function createFakePort(options: FakeOptions = {}): CarrovaPort {
       }),
     ...ecosystem,
     ...fakePhone(),
+    ...fakeScreen(runtime, linked),
 
     cancel: (session) =>
       later(() => {

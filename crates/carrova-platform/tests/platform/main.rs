@@ -5,8 +5,8 @@ use std::time::Duration;
 
 use carrova_platform::phone::{AudioSide, PhonePerm};
 use carrova_platform::{
-    ClipContent, ClipKind, OsKind, Platform, PlatformError, ProcessInfo, SemanticRoot,
-    SnapshotCapability,
+    CaptureRequest, ClipContent, ClipKind, Codec, OsKind, Platform, PlatformError, ProcessInfo,
+    SemanticRoot, Size, SnapshotCapability,
 };
 
 #[derive(Debug)]
@@ -134,4 +134,20 @@ fn phase2_defaults_unsupported() {
     unsupported!(p.bt_pair(Box::new(|_| {})), "bt_pair");
     unsupported!(p.call_tones("12#"), "call_tones");
     unsupported!(p.call_audio_to(AudioSide::Laptop), "call_audio_to");
+}
+
+#[test]
+fn default_platform_cannot_capture() {
+    let p = Minimal;
+    assert!(p.screen_encoders().is_empty());
+    let req = CaptureRequest {
+        max_size: Size { w: 1920, h: 1080 },
+        codecs: vec![Codec::Vp8],
+        restore_token: None,
+        peer: String::new(),
+    };
+    assert!(matches!(
+        p.start_screen_capture(&req),
+        Err(PlatformError::Unsupported(_))
+    ));
 }

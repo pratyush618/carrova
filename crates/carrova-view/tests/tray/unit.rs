@@ -11,6 +11,7 @@ fn idle() -> TrayModel {
         visible_to: VisibilityChoice::Known,
         nearby_count: None,
         call: None,
+        live: None,
     }
 }
 
@@ -201,6 +202,28 @@ fn tray_visibility_submenu_ticks_the_current_choice() {
         assert_eq!(tray_visibility(id), Some(choice));
     }
     assert_eq!(tray_visibility("quit"), None);
+}
+
+/// The indicator: a screen being seen goes above everything, with Stop.
+#[test]
+fn tray_shows_live_share() {
+    let model = TrayModel {
+        live: Some(TrayLive {
+            peer: "Desk PC".into(),
+        }),
+        ..requesting()
+    };
+    assert_eq!(
+        ids(&model)[..5],
+        ["live", "live_stop", "request", "review", "decline"]
+    );
+    let menu = tray_menu(&model);
+    assert_eq!(menu[0].label, "Desk PC is viewing this screen");
+    assert!(!menu[0].enabled, "a status line, not an action");
+    assert_eq!(menu[1].label, "Stop sharing");
+    assert!(menu[1].enabled);
+    assert!(menu[2].separated, "the request stands apart");
+    assert_eq!(tray_tooltip(&model), "Carrova · Sharing this screen");
 }
 
 #[test]

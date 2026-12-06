@@ -11,9 +11,9 @@ use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use carrova_crypto::identity::DeviceId;
+use carrova_link::SessionKind;
 use serde::{Deserialize, Serialize};
 
-use crate::cancel::Cancel;
 use crate::error::{CoreError, Result};
 use crate::session::{Event, EventSink};
 
@@ -58,6 +58,15 @@ pub enum AskKind {
         /// The file's safe name.
         file: Option<String>,
     },
+    /// A screen session: to see this screen, or (`push`) to show the
+    /// device's own screen here.
+    Screen {
+        /// What the session is for (not `kind`: that names the ask's own
+        /// kind on the wire).
+        session: SessionKind,
+        /// The device shares its own screen.
+        push: bool,
+    },
 }
 
 /// The asks waiting for an answer.
@@ -69,15 +78,16 @@ pub(super) struct Asks {
 
 impl Asks {
     /// Ask the user about `kind` from `device` and wait for the answer:
-    /// `None` once `expiry` passed or `cancel` fired (the link closed),
-    /// then [`Event::AskExpired`].
+    /// `None` once `expiry` passed or `withdrawn` (checked about every
+    /// 100 ms) says the offer went away (its link closed, the request was
+    /// withdrawn), then [`Event::AskExpired`].
     pub(super) fn ask(
         &self,
         sink: &dyn EventSink,
         device: DeviceId,
         kind: AskKind,
         expiry: Duration,
-        cancel: &Cancel,
+        mut withdrawn: impl FnMut() -> bool,
     ) -> Option<Answer> {
         let ask = AskId(self.next.fetch_add(1, Ordering::Relaxed));
         let (tx, rx) = mpsc::channel();
@@ -85,7 +95,7 @@ impl Asks {
         sink.emit(Event::AskReceived { ask, device, kind });
         let until = Instant::now() + expiry;
         let mut answer = None;
-        while answer.is_none() && !cancel.is_cancelled() {
+        while answer.is_none() && !withdrawn() {
             let left = until.saturating_duration_since(Instant::now());
             if left.is_zero() {
                 break;

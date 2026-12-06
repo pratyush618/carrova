@@ -13,7 +13,8 @@
 //! only the changes a test fires ([`FakePlatform::fire_dir_change`]). The
 //! clipboard is in memory; downloads sit in `~/Downloads`. Keeping running
 //! is recorded ([`FakePlatform::kept_running`]) and linking is paused only
-//! when a test says so ([`FakePlatform::set_links_paused`]).
+//! when a test says so ([`FakePlatform::set_links_paused`]). Screen capture
+//! yields numbered frames on demand ([`CaptureEvent`] records the rest).
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -30,6 +31,7 @@ mod fixture;
 mod hooks;
 mod links;
 mod platform;
+mod screen;
 #[cfg(test)]
 #[path = "../../tests/fake/unit.rs"]
 mod tests;
@@ -40,12 +42,14 @@ pub use fixture::symlink;
 #[cfg(unix)]
 pub use fixture::{pin_umask, write_tool_script};
 pub use hooks::{Hooks, MetadataHook, OpenHook, RenameHook, StatusHook, SyncDirHook};
+pub use screen::CaptureEvent;
 
 use background::FakeBackground;
 use clipboard::FakeClipboard;
 use file_manager::FakeEntries;
 use hooks::HookState;
 use links::FakeLinks;
+use screen::FakeScreen;
 use watch::FakeWatches;
 
 /// Deterministic [`Platform`] for tests. Filesystem metadata and operations
@@ -78,6 +82,8 @@ pub struct FakePlatform {
     clipboard: Arc<FakeClipboard>,
     /// Pretend background service and pause control (shared by clones).
     links: Arc<FakeLinks>,
+    /// Pretend screen capture (shared by clones).
+    screen: Arc<FakeScreen>,
 }
 
 /// A pretend filesystem mounted at `mount` (see [`FakePlatform::filesystem`]).
@@ -121,6 +127,7 @@ impl FakePlatform {
             watches: Arc::default(),
             clipboard: Arc::default(),
             links: Arc::default(),
+            screen: Arc::default(),
         }
     }
 

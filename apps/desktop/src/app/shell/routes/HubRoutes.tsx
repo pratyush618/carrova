@@ -5,6 +5,7 @@ import { nearbyEntries, visibilityModel, wakeFailure } from '../../../flows/near
 import { useNearby } from '../../../flows/nearby/useNearby';
 import { pausedUntil } from '../../../flows/settings/settingsViews';
 import { useCallsSettings } from '../../../flows/calls/useCallsSettings';
+import { useScreenSettings } from '../../../flows/screen/useScreenSettings';
 import { useClipSettings } from '../../../flows/ecosystem/useClipSettings';
 import { useUndoPreview } from '../../../flows/undo/useUndoPreview';
 import { current, type Remote } from '../../../flows/remote';
@@ -216,6 +217,7 @@ export function SettingsRoute({ section }: { readonly section: SettingsSection }
   const nav = useNav();
   const { clip, setClip, failed: clipFailed } = useClipSettings(usePort());
   const calls = useCallsSettings(usePort());
+  const screen = useScreenSettings(usePort());
   const { model } = settings;
   if (model === null) return <HubLayout>{null}</HubLayout>;
   return (
@@ -225,6 +227,7 @@ export function SettingsRoute({ section }: { readonly section: SettingsSection }
       linked={linked.devices}
       clip={clip}
       clipFailed={clipFailed}
+      screen={{ settings: screen.screen, failed: screen.failed, onChange: screen.setScreen }}
       calls={{
         phone: calls.phone,
         failed: calls.failed,

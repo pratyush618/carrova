@@ -44,6 +44,22 @@ fn lane(opener: &Connection, acceptor: &Connection) -> (Stream, Stream) {
 }
 
 #[test]
+fn priority_set_on_open_lane() {
+    let (sender, receiver) = pair();
+    let (mut a, mut b) = lane(&sender, &receiver);
+    assert_eq!(a.priority().unwrap(), 0);
+    a.set_priority(2).unwrap();
+    b.set_priority(-1).unwrap();
+    assert_eq!(a.priority().unwrap(), 2);
+    assert_eq!(b.priority().unwrap(), -1);
+    // The lane still carries frames both ways.
+    a.send(&1u8).unwrap();
+    assert_eq!(b.recv::<u8>(T).unwrap(), 1);
+    b.send(&2u8).unwrap();
+    assert_eq!(a.recv::<u8>(T).unwrap(), 2);
+}
+
+#[test]
 fn both_sides_open_streams() {
     let (sender, receiver) = pair();
 

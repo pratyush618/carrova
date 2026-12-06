@@ -16,8 +16,8 @@ use carrova_core::ecosystem::{
 use carrova_core::{CoreError, Event};
 use carrova_crypto::identity::DeviceId;
 use carrova_link::{
-    Feature, FeatureState, LaneGate, LaneKind, LinkError, PolicyDoc, RefuseReason, accept_lane,
-    serve_ping,
+    Feature, FeatureState, LaneGate, LaneKind, LinkError, PolicyDoc, RefuseReason, SessionId,
+    accept_lane, serve_ping,
 };
 use carrova_platform::{ClipContent, ClipKind, Platform};
 use carrova_transport::Connection;
@@ -220,7 +220,7 @@ fn no_dial_when_all_off() {
 struct Open;
 
 impl LaneGate for Open {
-    fn admit(&self, _: LaneKind) -> Result<(), RefuseReason> {
+    fn admit(&self, _: LaneKind, _: Option<SessionId>) -> Result<(), RefuseReason> {
         Ok(())
     }
 }
@@ -229,7 +229,7 @@ impl LaneGate for Open {
 fn serve_until_ping(conn: &Connection) -> bool {
     loop {
         match accept_lane(conn, &Open, T) {
-            Ok((LaneKind::Ping, stream)) => return serve_ping(stream).is_ok(),
+            Ok((LaneKind::Ping, _, stream)) => return serve_ping(stream).is_ok(),
             Ok(_) | Err(LinkError::Refused(_)) => {}
             Err(_) => return false,
         }

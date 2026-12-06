@@ -7,16 +7,17 @@ use carrova_core::ecosystem::{
     AskId, AskKind, FileFailure, LinkedPeer, PairInvite, PeerFound, PeerState,
 };
 use carrova_crypto::identity::{DeviceId, Fingerprint};
-use carrova_link::{ClipItem, Feature, FeatureState, Group, PolicyDoc, allowed};
+use carrova_link::{ClipItem, Feature, FeatureState, Group, PolicyDoc, effective};
 use carrova_platform::OsKind;
 use qrcode::QrCode;
 use qrcode::render::svg;
 use serde::Serialize;
 
 use crate::lan::CodeView;
+use crate::screen::{ScreenAction, device_screen_action};
 
-/// The order the UI lists the Phase 2 features in.
-const ROW_ORDER: [Feature; 7] = [
+/// The order the UI lists the features in (`Input` comes with control, 3d).
+const ROW_ORDER: [Feature; 8] = [
     Feature::Clipboard,
     Feature::Ring,
     Feature::Files,
@@ -24,6 +25,7 @@ const ROW_ORDER: [Feature; 7] = [
     Feature::Notifications,
     Feature::Messages,
     Feature::Calls,
+    Feature::Screen,
 ];
 
 /// Characters of a text clip shown in the history.
@@ -41,23 +43,22 @@ pub struct FeatureRowView {
     pub local: FeatureState,
     /// The other device's setting; `None` until its policy has arrived.
     pub remote: Option<FeatureState>,
-    /// What the two-sided gate allows; `Off` while the remote is unknown.
+    /// What flows ([`effective`]: two-sided, or the target's own setting
+    /// for `screen`); `Off` while the remote is unknown.
     pub effective: FeatureState,
 }
 
-/// The Phase 2 feature rows of a link, in display order.
+/// The feature rows of a link, in display order.
 #[must_use]
 pub fn feature_rows(local: &PolicyDoc, remote: Option<&PolicyDoc>) -> Vec<FeatureRowView> {
     ROW_ORDER
         .into_iter()
-        .filter_map(|feature| {
-            Some(FeatureRowView {
-                feature,
-                group: feature.group()?,
-                local: local.get(feature),
-                remote: remote.map(|r| r.get(feature)),
-                effective: remote.map_or(FeatureState::Off, |r| allowed(local, r, feature)),
-            })
+        .map(|feature| FeatureRowView {
+            feature,
+            group: feature.group(),
+            local: local.get(feature),
+            remote: remote.map(|r| r.get(feature)),
+            effective: remote.map_or(FeatureState::Off, |r| effective(local, r, feature)),
         })
         .collect()
 }
@@ -201,11 +202,13 @@ pub struct LinkedDeviceView {
     pub features: Vec<FeatureRowView>,
     /// The phone features it lacks the access for: "Remind on phone".
     pub missing: Vec<Feature>,
+    /// Whether its screen can be asked for ("View screen", "Share screen").
+    pub screen: ScreenAction,
 }
 
 impl LinkedDeviceView {
-    /// Whether `feature` can be used on this link now (both sides allow
-    /// it): what offers an action such as "Ring" or "Send clipboard".
+    /// Whether `feature` can be used on this link now (as its row's
+    /// `effective`): what offers an action such as "Ring" or "Send clipboard".
     #[must_use]
     pub fn allows(&self, feature: Feature) -> bool {
         self.features
@@ -227,6 +230,13 @@ pub fn linked_device_views(peers: &[LinkedPeer]) -> Vec<LinkedDeviceView> {
             state: p.state,
             features: feature_rows(&p.local, p.remote.as_ref()),
             missing: p.missing.clone(),
+            screen: device_screen_action(
+                p.remote
+                    .as_ref()
+                    .map_or(FeatureState::Off, |r| r.get(Feature::Screen)),
+                p.screen_supported != Some(false),
+                p.os,
+            ),
         })
         .collect()
 }
@@ -240,6 +250,8 @@ pub enum AskTopic {
     File,
     /// A link or file to continue here.
     Handoff,
+    /// A screen session.
+    Screen,
 }
 
 /// A device's offer waiting for the user's answer. Names are already safe;
@@ -271,6 +283,7 @@ pub fn ask_view(ask: AskId, device_name: &str, kind: &AskKind, expires_in_s: u32
         AskKind::Handoff { url_host, file } => {
             (AskTopic::Handoff, file.clone(), None, url_host.clone())
         }
+        AskKind::Screen { .. } => (AskTopic::Screen, None, None, None),
     };
     AskView {
         ask_id: ask,

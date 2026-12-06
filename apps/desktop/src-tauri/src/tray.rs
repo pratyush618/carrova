@@ -25,7 +25,7 @@ use carrova_view::ipc::CallAction;
 use carrova_view::ipc::EVENT_CHANNEL;
 use carrova_view::notice::POPUP_TITLE;
 use carrova_view::tray::{
-    CloseAction, TrayCall, TrayItem, TrayModel, tray_menu, tray_tooltip, tray_visibility,
+    CloseAction, TrayCall, TrayItem, TrayLive, TrayModel, tray_menu, tray_tooltip, tray_visibility,
 };
 use tauri::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::TrayIconBuilder;
@@ -36,7 +36,8 @@ use tauri::{
 use tauri_plugin_dialog::DialogExt;
 
 use crate::call_window::LastCall;
-use crate::ops::{background, devices, ecosystem, phone};
+use crate::ops::{background, devices, ecosystem, phone, screen};
+use crate::screen_windows::Sharing;
 use crate::send_request;
 use crate::state::AppState;
 use crate::updater::UpdateControl;
@@ -387,7 +388,8 @@ fn follow_visibility(app: &AppHandle, state: &AppState) -> Option<DirWatch> {
         .ok()
 }
 
-/// Show `model` in the tray, with the tray's own nearby count and call.
+/// Show `model` in the tray, with the tray's own nearby count, call and
+/// live share.
 fn set_menu(app: &AppHandle, model: &TrayModel) -> tauri::Result<()> {
     let flags = tray_flags(app);
     let model = &TrayModel {
@@ -398,6 +400,10 @@ fn set_menu(app: &AppHandle, model: &TrayModel) -> tauri::Result<()> {
             .try_state::<LastCall>()
             .and_then(|last| last.running())
             .map(|call| TrayCall { muted: call.muted }),
+        live: app
+            .try_state::<Sharing>()
+            .and_then(|sharing| sharing.peer())
+            .map(|peer| TrayLive { peer }),
         ..model.clone()
     };
     let linked = flags
@@ -516,6 +522,19 @@ fn on_call_item(app: &AppHandle, id: &str) -> bool {
     true
 }
 
+/// "Stop sharing": end every screen session, off the main thread.
+fn stop_screens(app: &AppHandle) {
+    let Some(state) = app.try_state::<AppState>() else {
+        return;
+    };
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(error) = screen::stop_all_screens(&state).await {
+            tracing::warn!(%error, "could not stop sharing the screen");
+        }
+    });
+}
+
 /// A plain or check menu item for `item`.
 fn entry(app: &AppHandle, item: &TrayItem) -> tauri::Result<Box<dyn IsMenuItem<tauri::Wry>>> {
     Ok(match item.checked {
@@ -581,8 +600,9 @@ fn on_menu(app: &AppHandle, id: &str) {
                 Err(error) => tracing::warn!(%error, "could not pause alerts"),
             }
         }
+        "live_stop" => stop_screens(app),
         "quit" => app.exit(0),
-        // `moving` is a status line; `review` and `decline` come with requests.
+        // `moving` and `live` are status lines; `review` and `decline` come with requests.
         _ => {}
     }
 }

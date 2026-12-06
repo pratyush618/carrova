@@ -32,5 +32,10 @@ export async function createPort(): Promise<CarrovaPort> {
   }
   const { createFakePort, scenarioFromSearch } = await import('./fake');
   const search = typeof window === 'undefined' ? '' : window.location.search;
-  return createFakePort({ scenario: scenarioFromSearch(search) ?? 'happy' });
+  // `&os=android` renders the phone layouts (Playwright's phone flows).
+  const phone = new URLSearchParams(search).get('os') === 'android';
+  return createFakePort({
+    scenario: scenarioFromSearch(search) ?? 'happy',
+    ...(phone && { os: 'android' as const }),
+  });
 }

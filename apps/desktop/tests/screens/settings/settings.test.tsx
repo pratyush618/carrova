@@ -80,6 +80,7 @@ describe('Settings', () => {
       'Linked devices',
       'Clipboard',
       'Calls and Bluetooth',
+      'Screen sharing',
       'Sending',
       'Nearby & devices',
       'Notifications',

@@ -8,8 +8,9 @@
 //! over JNI in [`jni`] (ADR 0003). The helpers here are pure, so they
 //! are tested on any host.
 
-use crate::{ClipKind, UpdateTap};
+use crate::{ClipKind, ScreenLock, UpdateTap};
 
+mod capture;
 #[cfg(target_os = "android")]
 mod clipboard;
 mod events;
@@ -76,5 +77,15 @@ fn update_tap(name: Option<&str>) -> Option<UpdateTap> {
         "resume" => Some(UpdateTap::Resume),
         "cancel" => Some(UpdateTap::Cancel),
         _ => None,
+    }
+}
+
+/// The lock state from `Screen.isLocked()` (`None`: the call failed,
+/// [`ScreenLock::Unknown`], which callers treat as locked).
+fn lock_state(answer: Option<bool>) -> ScreenLock {
+    match answer {
+        Some(true) => ScreenLock::Locked,
+        Some(false) => ScreenLock::Unlocked,
+        None => ScreenLock::Unknown,
     }
 }

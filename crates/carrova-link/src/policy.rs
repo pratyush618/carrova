@@ -8,7 +8,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::LinkError;
 
-/// A feature a link can carry. The last two are reserved and always read `Off`.
+/// A feature a link can carry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -27,13 +27,13 @@ pub enum Feature {
     Messages,
     /// Phone calls rung and answered on a computer.
     Calls,
-    /// Reserved.
+    /// Seeing another device's screen (asked or allowed on the device seen).
     Screen,
-    /// Reserved.
+    /// Controlling another device's input (asked on the device controlled).
     Input,
 }
 
-/// Whether a feature runs silently or needs a per-offer approval.
+/// Which states a feature accepts: silent (`on`), per-offer approval (`ask`), or either.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -42,6 +42,8 @@ pub enum Group {
     Quiet,
     /// States `ask` / `off`.
     Ask,
+    /// States `on` / `ask` / `off`.
+    View,
 }
 
 /// One feature's setting.
@@ -70,15 +72,28 @@ impl Feature {
         Self::Calls,
     ];
 
-    /// The group that decides which states this feature accepts; `None` for reserved features.
+    /// Features active in Phase 3: Phase 2's, then `Screen` and `Input`.
+    pub const PHASE3: [Self; 9] = [
+        Self::Clipboard,
+        Self::Files,
+        Self::Handoff,
+        Self::Ring,
+        Self::Notifications,
+        Self::Messages,
+        Self::Calls,
+        Self::Screen,
+        Self::Input,
+    ];
+
+    /// The group that decides which states this feature accepts.
     #[must_use]
-    pub fn group(self) -> Option<Group> {
+    pub fn group(self) -> Group {
         match self {
             Self::Clipboard | Self::Ring | Self::Notifications | Self::Messages | Self::Calls => {
-                Some(Group::Quiet)
+                Group::Quiet
             }
-            Self::Files | Self::Handoff => Some(Group::Ask),
-            Self::Screen | Self::Input => None,
+            Self::Files | Self::Handoff | Self::Input => Group::Ask,
+            Self::Screen => Group::View,
         }
     }
 }
@@ -101,7 +116,7 @@ impl PolicyDoc {
         }
     }
 
-    /// Setting for `f`; missing and reserved features read `Off`.
+    /// Setting for `f`; missing features and states outside its group read `Off`.
     #[must_use]
     pub fn get(&self, f: Feature) -> FeatureState {
         let state = self.features.get(&f).copied().unwrap_or(FeatureState::Off);
@@ -113,11 +128,10 @@ impl PolicyDoc {
     }
 
     /// Strict check for local writes: rejects states outside the feature's group
-    /// (quiet: on/off, ask: ask/off). Reserved features are ignored.
+    /// (quiet: on/off, ask: ask/off, view: on/ask/off).
     pub fn validated(self) -> Result<Self, LinkError> {
         for (&feature, &state) in &self.features {
-            let ok = feature.group().is_none() || state_fits(feature.group(), state);
-            if !ok {
+            if !state_fits(feature.group(), state) {
                 return Err(LinkError::InvalidState { feature, state });
             }
         }
@@ -136,14 +150,27 @@ impl PolicyDoc {
             (Feature::Notifications, On),
             (Feature::Messages, Off),
             (Feature::Calls, Off),
+            (Feature::Screen, Ask),
+            (Feature::Input, Off),
         ])
     }
 
-    /// Defaults for an existing known computer: everything off.
+    /// Defaults for an existing known computer: every Phase 2 feature off
+    /// (and, being missing, `Screen` and `Input` too).
     #[must_use]
     pub fn computer_defaults() -> Self {
         Self::with(Feature::PHASE2.map(|f| (f, FeatureState::Off)))
     }
+}
+
+/// Defaults for a newly linked computer: [`PolicyDoc::computer_defaults`]
+/// with `screen` from the user's "Newly linked devices" setting and `Input` off.
+#[must_use]
+pub fn new_computer_defaults(screen: FeatureState) -> PolicyDoc {
+    let mut doc = PolicyDoc::computer_defaults();
+    doc.features.insert(Feature::Screen, screen);
+    doc.features.insert(Feature::Input, FeatureState::Off);
+    doc
 }
 
 /// Policy lane message: the sender's whole document, decoded tolerantly
@@ -180,13 +207,25 @@ pub fn allowed(local: &PolicyDoc, remote: &PolicyDoc, f: Feature) -> FeatureStat
     }
 }
 
-/// Whether `state` is valid for a feature of `group`; reserved features (`None`) never are.
-fn state_fits(group: Option<Group>, state: FeatureState) -> bool {
+/// Effective state of `f` on a link where `remote` is the other device.
+/// `Screen` and `Input` are directional: only the device being seen or
+/// controlled (the remote) decides, so its setting is the answer. Every
+/// other feature is two-sided ([`allowed`]).
+#[must_use]
+pub fn effective(local: &PolicyDoc, remote: &PolicyDoc, f: Feature) -> FeatureState {
+    match f {
+        Feature::Screen | Feature::Input => remote.get(f),
+        _ => allowed(local, remote, f),
+    }
+}
+
+/// Whether `state` is valid for a feature of `group`.
+fn state_fits(group: Group, state: FeatureState) -> bool {
     matches!(
         (group, state),
-        (Some(_), FeatureState::Off)
-            | (Some(Group::Quiet), FeatureState::On)
-            | (Some(Group::Ask), FeatureState::Ask)
+        (_, FeatureState::Off)
+            | (Group::Quiet | Group::View, FeatureState::On)
+            | (Group::Ask | Group::View, FeatureState::Ask)
     )
 }
 

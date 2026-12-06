@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use super::{EntriesWrite, FakePlatform};
-use crate::{ClipContent, ClipboardWatch, LinkNotice};
+use crate::{CaptureRequest, ClipContent, ClipboardWatch, Codec, LinkNotice, ScreenCapture};
 use crate::{
     DiskInfo, FileManagerStatus, FileMeta, FsId, OsKind, PermissionModel, Platform, PlatformError,
     ProcessInfo, SemanticRoot, SnapshotCapability,
@@ -294,6 +294,17 @@ impl Platform for FakePlatform {
 
     fn screen_lock(&self) -> crate::ScreenLock {
         self.hooks.screen_lock()
+    }
+
+    fn screen_encoders(&self) -> Vec<Codec> {
+        self.screen.encoders()
+    }
+
+    fn start_screen_capture(
+        &self,
+        req: &CaptureRequest,
+    ) -> Result<Box<dyn ScreenCapture>, PlatformError> {
+        self.screen.start(req)
     }
 
     fn file_manager_status(&self) -> Result<FileManagerStatus, PlatformError> {

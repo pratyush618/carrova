@@ -162,11 +162,15 @@ impl CoreError {
             | Self::FeatureOff(_)
             | Self::AskGone
             | Self::NothingToRetry
+            | Self::ScreenBusy
+            | Self::ScreenEnded
             | Self::InvalidInvite(_)
             | Self::NoWakeHint => C::new(K::KnownDevice),
             Self::KeyMismatch | Self::PairRejected => C::new(K::PairingFailed),
             Self::DeviceKey { .. } => C::new(K::DeviceKey),
-            Self::NoPhoneAccess(_) => C::new(K::Unsupported),
+            Self::NoPhoneAccess(_) | Self::PeerTooOld | Self::ScreenUnavailable => {
+                C::new(K::Unsupported)
+            }
             other if out_of_space(other) => C::new(K::NoSpace),
             _ => C::new(K::Internal),
         }

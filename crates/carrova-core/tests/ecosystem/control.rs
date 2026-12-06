@@ -3,13 +3,14 @@
 
 use std::io::{Read, Write};
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::thread;
 
 use carrova_core::ecosystem::{
     Answer, CallView, ClipSettings, ControlError, ControlRequest, ControlResponse,
-    MAX_CONTROL_MESSAGE, SeenPeer, SharedSupervisor, Supervisor, SupervisorHandle, attach_or_start,
-    attach_or_start_with,
+    MAX_CONTROL_MESSAGE, NoFrames, SeenPeer, SharedSupervisor, Supervisor, SupervisorHandle,
+    attach_or_start, attach_or_start_with,
 };
 use carrova_core::{CoreError, Engine, Event};
 use carrova_link::{ClipItem, PolicyDoc};
@@ -231,7 +232,13 @@ fn served_and_linked() -> Option<Served> {
     if !attachable(&low) {
         return None;
     }
-    let server = attach_or_start_with(low.engine.clone(), low.source.clone(), fast()).unwrap();
+    let server = attach_or_start_with(
+        low.engine.clone(),
+        low.source.clone(),
+        fast(),
+        Arc::new(NoFrames),
+    )
+    .unwrap();
     let client = attach_or_start(other_process(&low)).unwrap();
     assert!(matches!(client, SupervisorHandle::Remote(_)));
     let events = client.subscribe().unwrap();
@@ -431,9 +438,21 @@ fn shared_supervisor_attaches_again_when_its_host_exits() {
     }
     // Fake source: a real browse holds the host's drop ~2 s, long enough for
     // the forwarder to re-attach to the dying host and miss the link.
-    let host = attach_or_start_with(low.engine.clone(), low.source.clone(), fast()).unwrap();
+    let host = attach_or_start_with(
+        low.engine.clone(),
+        low.source.clone(),
+        fast(),
+        Arc::new(NoFrames),
+    )
+    .unwrap();
     let shared = std::sync::Arc::new(
-        SharedSupervisor::attach_with(other_process(&low), low.source.clone(), fast()).unwrap(),
+        SharedSupervisor::attach_with(
+            other_process(&low),
+            low.source.clone(),
+            fast(),
+            Arc::new(NoFrames),
+        )
+        .unwrap(),
     );
     assert!(
         shared
@@ -468,6 +487,35 @@ fn shared_supervisor_attaches_again_when_its_host_exits() {
     assert_eq!(up, high.id);
 }
 
+/// Its event stream must not wait on the exited host's socket (no
+/// supervisor runs meanwhile, and every event is lost): it takes over.
+#[test]
+fn shared_supervisor_subscribes_at_once_when_its_host_exits() {
+    let (low, _high, _) = pair(&PolicyDoc::phone_defaults());
+    if !attachable(&low) {
+        return;
+    }
+    let host = attach_or_start(low.engine.clone()).unwrap();
+    let shared = SharedSupervisor::attach_with(
+        other_process(&low),
+        low.source.clone(),
+        fast(),
+        Arc::new(NoFrames),
+    )
+    .unwrap();
+    drop(host);
+
+    let started = std::time::Instant::now();
+    shared.call(SupervisorHandle::subscribe).unwrap();
+
+    assert!(started.elapsed() < std::time::Duration::from_secs(2));
+    assert!(
+        shared
+            .call(|h| Ok(matches!(h, SupervisorHandle::Local(_))))
+            .unwrap()
+    );
+}
+
 #[test]
 fn clip_settings_round_trip_through_a_client() {
     let (low, _high, _) = pair(&PolicyDoc::phone_defaults());
@@ -487,6 +535,29 @@ fn clip_settings_round_trip_through_a_client() {
 
     assert_eq!(server.clip_settings().unwrap(), changed);
     assert_eq!(client.clip_settings().unwrap(), changed);
+}
+
+#[test]
+fn screen_settings_round_trip_through_a_client() {
+    use carrova_core::ecosystem::{ScreenSettings, WhoCanAsk};
+    use carrova_link::FeatureState;
+
+    let (low, _high, _) = pair(&PolicyDoc::phone_defaults());
+    if !attachable(&low) {
+        return;
+    }
+    let server = attach_or_start(low.engine.clone()).unwrap();
+    let client = attach_or_start(other_process(&low)).unwrap();
+    assert_eq!(client.screen_settings().unwrap(), ScreenSettings::default());
+
+    let changed = ScreenSettings {
+        who_can_ask: WhoCanAsk::NoOne,
+        new_links: FeatureState::Off,
+    };
+    client.set_screen_settings(changed).unwrap();
+
+    assert_eq!(server.screen_settings().unwrap(), changed);
+    assert_eq!(client.screen_settings().unwrap(), changed);
 }
 
 #[test]
@@ -621,6 +692,87 @@ fn control_wire_roundtrip_phase2() {
     for event in events {
         assert_eq!(cbor(&event), event);
     }
+}
+
+#[test]
+fn control_wire_roundtrip_screen() {
+    use carrova_core::ecosystem::{
+        FrameOutcome, Role, ScreenEvent, ScreenSessionId, ScreenSessionView,
+    };
+    use carrova_link::{PauseReason, SessionKind, StopReason};
+    use carrova_platform::{Codec, Size};
+
+    let device = Device::new("Desk").id;
+    // A handle as a front-end sends it back: a plain number.
+    let id: ScreenSessionId = cbor_from(&7_u64);
+    let view = ScreenSessionView {
+        id,
+        device,
+        role: Role::Sharer,
+        kind: SessionKind::View,
+        since_ms: 1_700_000_000_000,
+        paused: false,
+    };
+    for request in [
+        ControlRequest::ScreenView(device),
+        ControlRequest::ScreenShare(device),
+        ControlRequest::ScreenStop(id),
+        ControlRequest::ScreenStopAll,
+        ControlRequest::ScreenSessions,
+        ControlRequest::FrameDone(id, 3, FrameOutcome::Decoded { decode_ms: 4 }),
+        ControlRequest::FrameDone(id, 4, FrameOutcome::Failed),
+        ControlRequest::FrameDone(id, 5, FrameOutcome::Discarded { awaiting_key: true }),
+        ControlRequest::SetDecodableCodecs(vec![Codec::H264, Codec::Vp8]),
+    ] {
+        assert_eq!(cbor(&request), request);
+    }
+    for response in [
+        ControlResponse::ScreenSessions(vec![view]),
+        ControlResponse::ScreenSession(id),
+    ] {
+        assert_eq!(cbor(&response), response);
+    }
+    let events = [
+        ScreenEvent::Requested {
+            id,
+            device,
+            push: true,
+        },
+        ScreenEvent::Live {
+            id,
+            device,
+            role: Role::Viewer,
+            codec: Codec::Vp8,
+            size: Some(Size { w: 1920, h: 1080 }),
+        },
+        ScreenEvent::Paused {
+            id,
+            reason: PauseReason::Locked,
+        },
+        ScreenEvent::Resized {
+            id,
+            size: Size { w: 1080, h: 1920 },
+        },
+        ScreenEvent::Resumed { id },
+        ScreenEvent::Quality { id, slow: true },
+        ScreenEvent::Ended {
+            id,
+            device,
+            role: Role::Sharer,
+            seconds: 240,
+            reason: StopReason::User,
+        },
+    ];
+    for event in events.map(Event::ScreenSession) {
+        assert_eq!(cbor(&event), event);
+    }
+}
+
+/// `value` written as CBOR, read back as a `T`.
+fn cbor_from<T: serde::de::DeserializeOwned>(value: &impl serde::Serialize) -> T {
+    let mut bytes = Vec::new();
+    ciborium::into_writer(value, &mut bytes).unwrap();
+    ciborium::from_reader(bytes.as_slice()).unwrap()
 }
 
 #[test]

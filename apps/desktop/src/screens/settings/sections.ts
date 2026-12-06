@@ -6,6 +6,7 @@ export type SettingsSection =
   | 'linked'
   | 'clipboard'
   | 'calls'
+  | 'screen'
   | 'sending'
   | 'nearby'
   | 'notifications'
@@ -36,6 +37,10 @@ export const ROW_TITLE = {
   callAudio: 'calls.settings.audio',
   ringHere: 'calls.settings.ring',
   onlyActive: 'calls.settings.onlyActive',
+  screenWho: 'screen.settings.who',
+  screenNewLinks: 'screen.settings.newLinks',
+  screenBar: 'screen.settings.bar',
+  screenLock: 'screen.settings.lock',
   manual: 'settings.sending.manual',
   fileManager: 'settings.sending.fileManager',
   caches: 'settings.moves.caches',
@@ -90,6 +95,7 @@ export const SECTIONS: readonly SectionDef[] = [
     rows: ['clipShare', 'clipNote', 'clipFile', 'clipHistory', 'clipPasswords', 'clipLimits'],
   },
   { id: 'calls', icon: 'call', rows: ['callAudio', 'ringHere', 'onlyActive'] },
+  { id: 'screen', icon: 'eye', rows: ['screenWho', 'screenNewLinks', 'screenBar', 'screenLock'] },
   { id: 'sending', icon: 'send', rows: ['manual', 'fileManager', 'caches'] },
   {
     id: 'nearby',

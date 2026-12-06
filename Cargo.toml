@@ -27,6 +27,9 @@ carrova-report = { path = "crates/carrova-report" }
 
 aead-stream = "0.6"
 anyhow = "1"
+# ScreenCast portal (Wayland screen sharing; carrova-platform feature `screen`).
+# zbus's own runtime (`async-io`), as the platform's other D-Bus code: no tokio.
+ashpd = { version = "0.14.3", default-features = false, features = ["async-io", "screencast"] }
 # Linux clipboard: X11 text (no image codecs) and the Wayland data-control protocol (carrova-platform only).
 arboard = { version = "3", default-features = false }
 argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize"] }
@@ -42,6 +45,8 @@ ed25519-dalek = { version = "3.0.0", default-features = false, features = ["fast
 fastcdc = "5"
 # Oneshot replies from desktop session workers to async Tauri commands.
 futures-channel = { version = "0.3", default-features = false, features = ["std"] }
+# Waiting on the portal's stop or close, whichever comes first (screen capture).
+futures-util = { version = "0.3", default-features = false }
 getrandom = "0.4"
 globset = "0.4"
 # Cross-platform interface enumeration (transport fallback address / broadcast targets).
@@ -60,6 +65,8 @@ ndk-context = "0.1.1"
 # Directory watch on macOS (FSEvents) and Windows (ReadDirectoryChangesW); carrova-platform only.
 notify = { version = "9.0.0", default-features = false, features = ["macos_fsevent"] }
 # QUIC/TLS: ring backend only (no aws-lc anywhere).
+# Screen frames from the ScreenCast portal's PipeWire stream (feature `screen`).
+pipewire = "0.10.1"
 qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
 quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-ring"] }
 rcgen = { version = "0.14.10", default-features = false, features = ["crypto", "ring"] }
@@ -96,6 +103,8 @@ tauri-plugin-updater = "2.14.1"
 ureq = { version = "3.5.1", default-features = false, features = ["rustls", "gzip"] }
 url = "2"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+# Realtime VP8 for screen sharing over system libvpx (desktop builds only).
+vpx-rs = "0.2.1"
 walkdir = "2"
 # WASM plugin runtime (pure-Rust interpreter, fuel metering; carrova-plugin only).
 wasmi = { version = "2.0.0", default-features = false, features = ["std", "validate", "auto-dispatch"] }

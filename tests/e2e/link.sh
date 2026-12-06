@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2154 # repo, here, image come from common.sh
+# shellcheck disable=SC2154 # repo, here, image, target come from common.sh
 # Carrova linked-device e2e: two containers on a private Docker bridge.
 # "host" stands in for the app (the CLI never hosts a pairing or answers an
 # ask): the test-only cargo example
@@ -69,7 +69,7 @@ up() { # up: fresh host + guest with empty homes
 e2e_setup
 out="$work/out"
 cargo build -q -p carrova-cli --example link_host --manifest-path "$repo/Cargo.toml"
-cp "$repo/target/debug/examples/link_host" "$work/bin/"
+cp "$target/debug/examples/link_host" "$work/bin/"
 chmod -R a+rwX "$work"
 docker network create "$net" >/dev/null
 

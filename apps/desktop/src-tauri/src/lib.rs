@@ -28,6 +28,10 @@
 //!   phone's call, and the last call shown.
 //! - [`ops::ecosystem`]: the link supervisor of linked devices, started
 //!   with the app; its events go out as engine events of the link session.
+//! - [`screen_frames`]: the frames of screens shown here, from the link
+//!   supervisor to each viewer's channel.
+//! - [`screen_windows`] (desktop): each viewed screen's window, and the
+//!   always-on-top share bar while this screen is seen.
 //! - [`opened`]: links the app was opened with (a phone's share sheet,
 //!   quick-settings tile or notification action), queued for the UI.
 //! - `mobile` (phones only): one window, a process that outlives it, and
@@ -53,6 +57,9 @@ pub mod pairing;
 pub mod presence;
 pub mod recipes;
 pub mod registry;
+pub mod screen_frames;
+#[cfg(desktop)]
+pub mod screen_windows;
 pub mod send_request;
 pub mod settings;
 pub mod state;
@@ -102,7 +109,10 @@ pub fn run() -> tauri::Result<()> {
         .plugin(tauri_plugin_single_instance::init(move |app, argv, cwd| {
             send_request::on_second_instance(app, &early_sends, argv, &cwd);
         }))
-        .on_window_event(tray::on_window_event)
+        .on_window_event(|window, event| {
+            tray::on_window_event(window, event);
+            screen_windows::on_window_event(window, event);
+        })
         // Phones update through their store or a new APK, not the updater.
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(<updater::PendingUpdate>::default())
@@ -131,6 +141,8 @@ pub fn run() -> tauri::Result<()> {
             tray::start(app.handle(), &state, launched_in_background());
             #[cfg(desktop)]
             call_window::start(app.handle());
+            #[cfg(desktop)]
+            screen_windows::start(app.handle());
             #[cfg(mobile)]
             mobile::open_main_window(app.handle())?;
             Ok(())
@@ -212,6 +224,16 @@ pub fn run() -> tauri::Result<()> {
             commands::ecosystem::clip_settings,
             commands::ecosystem::set_clip_settings,
             commands::ecosystem::retry_file,
+            commands::screen::screen_view,
+            commands::screen::screen_share,
+            commands::screen::screen_stop,
+            commands::screen::screen_sessions,
+            commands::screen::screen_ended,
+            commands::screen::screen_attach,
+            commands::screen::screen_frame_done,
+            commands::screen::screen_set_decoders,
+            commands::screen::screen_settings,
+            commands::screen::set_screen_settings,
             commands::phone::phone_notes,
             commands::phone::phone_note_action,
             commands::phone::phone_apps,

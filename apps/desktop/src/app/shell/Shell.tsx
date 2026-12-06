@@ -10,6 +10,7 @@ import { navigate, type Nav, type NavEvent } from '../nav/navMachine';
 import { useNearbyRequests, useSession } from '../state/EngineState';
 import { buildChrome } from './chrome';
 import { EcosystemToasts } from './EcosystemToasts';
+import { ScreenLayer } from './routes/ScreenRoutes';
 import { PhoneNotePopups } from './PhoneNotePopups';
 import { useForwardedSends } from './forward';
 import { useBell } from './useBell';
@@ -128,6 +129,7 @@ export function Shell({ initial }: { readonly initial: Nav }) {
               <Toast onDismiss={forwarded.dismiss}>{t('start.forwarded.busy')}</Toast>
             )}
             <EcosystemToasts />
+            <ScreenLayer />
             {notice.remembered && (
               // Keyed: a device remembered next gets a notice (and Forget) of its own.
               <RememberedToast

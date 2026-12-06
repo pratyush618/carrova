@@ -26,6 +26,7 @@ pub mod phone;
 pub mod plan;
 pub mod request;
 pub mod review;
+pub mod screen;
 pub mod selection;
 pub mod tray;
 pub mod update;

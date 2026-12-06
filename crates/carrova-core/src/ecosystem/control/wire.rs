@@ -9,11 +9,15 @@ use carrova_link::{
     ActionResult, AppEntry, CallCommand, CallReply, Feature, FeatureState, NotifyAction, SmsReply,
     SmsRequest,
 };
+use carrova_platform::Codec;
 use carrova_platform::phone::Note;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-use crate::ecosystem::{Answer, AskId, ClipSettings, HandoffItem, LinkedPeer, PhoneSettings};
+use crate::ecosystem::{
+    Answer, AskId, ClipSettings, FrameOutcome, HandoffItem, LinkedPeer, PhoneSettings,
+    ScreenSessionId, ScreenSessionView, ScreenSettings,
+};
 use crate::error::Result;
 
 /// Largest message the supervisor reads (a request), in bytes: a shared
@@ -72,8 +76,26 @@ pub enum ControlRequest {
     SetPhoneSettings(PhoneSettings),
     /// [`crate::ecosystem::Supervisor::phone_apps`].
     PhoneApps(DeviceId),
+    /// [`crate::ecosystem::Supervisor::screen_settings`].
+    ScreenSettings,
+    /// [`crate::ecosystem::Supervisor::set_screen_settings`].
+    SetScreenSettings(ScreenSettings),
     /// [`crate::ecosystem::Supervisor::remind`].
     Remind(DeviceId, Feature),
+    /// [`crate::ecosystem::Supervisor::view_screen`].
+    ScreenView(DeviceId),
+    /// [`crate::ecosystem::Supervisor::share_screen`].
+    ScreenShare(DeviceId),
+    /// [`crate::ecosystem::Supervisor::stop_screen`].
+    ScreenStop(ScreenSessionId),
+    /// [`crate::ecosystem::Supervisor::stop_all_screens`].
+    ScreenStopAll,
+    /// [`crate::ecosystem::Supervisor::screen_sessions`].
+    ScreenSessions,
+    /// [`crate::ecosystem::Supervisor::frame_done`].
+    FrameDone(ScreenSessionId, u64, FrameOutcome),
+    /// [`crate::ecosystem::Supervisor::set_decodable_codecs`].
+    SetDecodableCodecs(Vec<Codec>),
     /// Stream the supervisor's events: answered [`ControlResponse::Done`],
     /// then the connection carries only [`crate::Event`] messages until
     /// either side closes it.
@@ -97,7 +119,20 @@ impl std::fmt::Debug for ControlRequest {
             Self::PhoneSettings => f.write_str("PhoneSettings"),
             Self::SetPhoneSettings(s) => f.debug_tuple("SetPhoneSettings").field(s).finish(),
             Self::PhoneApps(d) => f.debug_tuple("PhoneApps").field(d).finish(),
+            Self::ScreenSettings => f.write_str("ScreenSettings"),
+            Self::SetScreenSettings(s) => f.debug_tuple("SetScreenSettings").field(s).finish(),
             Self::Remind(d, feature) => f.debug_tuple("Remind").field(d).field(feature).finish(),
+            Self::ScreenView(d) => f.debug_tuple("ScreenView").field(d).finish(),
+            Self::ScreenShare(d) => f.debug_tuple("ScreenShare").field(d).finish(),
+            Self::ScreenStop(id) => f.debug_tuple("ScreenStop").field(id).finish(),
+            Self::ScreenStopAll => f.write_str("ScreenStopAll"),
+            Self::ScreenSessions => f.write_str("ScreenSessions"),
+            Self::FrameDone(id, seq, outcome) => (f.debug_tuple("FrameDone"))
+                .field(id)
+                .field(seq)
+                .field(outcome)
+                .finish(),
+            Self::SetDecodableCodecs(c) => f.debug_tuple("SetDecodableCodecs").field(c).finish(),
             Self::Subscribe => f.write_str("Subscribe"),
             Self::Ping(d) => f.debug_tuple("Ping").field(d).finish(),
             Self::SendClipboard(d) => f.debug_tuple("SendClipboard").field(d).finish(),
@@ -142,8 +177,15 @@ pub enum ControlResponse {
     PhoneSettings(PhoneSettings),
     /// To [`ControlRequest::PhoneApps`].
     PhoneApps(Vec<AppEntry>),
+    /// To [`ControlRequest::ScreenSettings`].
+    ScreenSettings(ScreenSettings),
     /// To [`ControlRequest::Remind`]: whether the reminder showed.
     Reminded(bool),
+    /// To [`ControlRequest::ScreenSessions`].
+    ScreenSessions(Vec<ScreenSessionView>),
+    /// To [`ControlRequest::ScreenView`] and [`ControlRequest::ScreenShare`]:
+    /// the session's handle.
+    ScreenSession(ScreenSessionId),
     /// The request succeeded.
     Done,
     /// The request failed; the error's message.

@@ -19,6 +19,8 @@ use crate::{
 
 mod background;
 mod call_audio;
+#[cfg(feature = "screen")]
+mod capture;
 mod clipboard;
 mod file_manager;
 mod mounts;
@@ -45,6 +47,13 @@ pub(crate) struct LinuxEnv {
     pub(crate) appimage: Option<OsString>,
     /// Set by a Wayland session; without it the clipboard is X11's.
     pub(crate) wayland_display: Option<OsString>,
+    /// `wayland` or `x11` in a graphical session: picks the screen-capture
+    /// backend.
+    #[cfg_attr(
+        not(feature = "screen"),
+        expect(dead_code, reason = "read by screen capture only")
+    )]
+    pub(crate) xdg_session_type: Option<OsString>,
 }
 
 impl LinuxEnv {
@@ -58,6 +67,7 @@ impl LinuxEnv {
             path: std::env::var_os("PATH"),
             appimage: std::env::var_os("APPIMAGE"),
             wayland_display: std::env::var_os("WAYLAND_DISPLAY"),
+            xdg_session_type: std::env::var_os("XDG_SESSION_TYPE"),
         }
     }
 }
@@ -204,6 +214,20 @@ impl Platform for LinuxPlatform {
 
     fn screen_lock(&self) -> crate::ScreenLock {
         screen::lock()
+    }
+
+    #[cfg(feature = "screen")]
+    fn screen_encoders(&self) -> Vec<crate::Codec> {
+        vec![crate::Codec::Vp8]
+    }
+
+    /// ScreenCast portal on Wayland, MIT-SHM on X11 (see `capture`).
+    #[cfg(feature = "screen")]
+    fn start_screen_capture(
+        &self,
+        req: &crate::CaptureRequest,
+    ) -> Result<Box<dyn crate::ScreenCapture>, PlatformError> {
+        capture::start(&self.env, req)
     }
 
     fn call_audio_status(&self) -> Result<crate::phone::CallAudioStatus, PlatformError> {

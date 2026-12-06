@@ -12,6 +12,7 @@ blake3 = { workspace = true }
 carrova-platform = { workspace = true }
 carrova-transport = { workspace = true }
 serde = { workspace = true }
+serde_bytes = { workspace = true }
 thiserror = { workspace = true }
 ts-rs = { workspace = true, optional = true }
 url = { workspace = true }

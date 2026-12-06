@@ -103,8 +103,10 @@ recipes-validate:
 
 # Ubuntu system packages for building the desktop crate (CI + fresh dev machines).
 # GStreamer plugins: the AppImage bundles them from here (its call ringtone).
+# libvpx-dev + libclang-dev: screen-share VP8 (vpx-rs runs bindgen);
+# libpipewire-0.3-dev: Wayland screen capture (pipewire-rs runs bindgen).
 setup-ubuntu:
-    sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-good
+    sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-good libvpx-dev libclang-dev libpipewire-0.3-dev
 
 # Format code
 fmt:
@@ -117,7 +119,7 @@ lint:
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 
 # Everything CI would run
-ci: ci-portable bindings-check test-layout ui-lint ui-test site-check
+ci: ci-portable bindings-check notices-check test-layout ui-lint ui-test site-check
 
 # The part of `ci` that runs on every OS (the macOS/Windows CI jobs)
 ci-portable: lint build test fixtures
@@ -128,6 +130,8 @@ ci-portable: lint build test fixtures
 # Docker network migrate over LAN (pairing, interruption + resume, rollback).
 # `just e2e --link`: two containers pair and send a file over a link (clipboard and
 # Handoff are covered by in-process tests; see tests/e2e/link.sh).
+# `just e2e --screen`: two containers pair; one views the other's fake screen over
+# the link, the sharer's CLI stops it, then `screen=off` refuses (see tests/e2e/screen.sh).
 # `just e2e --cross-os`: restore onto fake Windows/macOS layouts (see tests/e2e/README.md).
 e2e *args:
     tests/e2e/run.sh {{args}}
@@ -233,6 +237,14 @@ bindings-check:
     tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
     CARROVA_BINDINGS_DIR="$tmp" cargo test -q -p carrova-view --features ts --test export_bindings -- --ignored
     diff -r --exclude=README.md "$tmp" apps/desktop/src/bindings
+
+# Regenerate THIRD_PARTY_NOTICES.md (desktop app's Linux crates + packaging/notices/)
+notices:
+    cargo xtask notices
+
+# Fail if the committed THIRD_PARTY_NOTICES.md is stale (offline, local registry)
+notices-check:
+    cargo xtask notices --check
 
 # Fail if release placeholders (OWNER/REPO slug, dev keys) remain
 release-preflight:

@@ -142,6 +142,7 @@ fn devices_features_set_and_show() {
         ("notifications", "off"),
         ("messages", "off"),
         ("calls", "off"),
+        ("screen", "off"),
     ]
     .map(|(f, s)| (f.to_owned(), s.to_owned()));
     assert_eq!(local_states(&set), expected);
@@ -169,6 +170,34 @@ fn devices_features_sets_notifications() {
             "{feature}={state} in {states:?}"
         );
     }
+}
+
+#[test]
+fn features_accepts_screen_and_input() {
+    let Some(user) = User::new() else { return };
+    let desk = Fingerprint::of(&user.remember(1, "Desk")).to_string();
+
+    for setting in [
+        "screen=ask",
+        "screen=on",
+        "screen=off",
+        "input=ask",
+        "input=off",
+    ] {
+        user.ok(&["devices", "features", &desk, setting]);
+    }
+}
+
+#[test]
+fn features_rejects_input_on() {
+    let Some(user) = User::new() else { return };
+    let desk = Fingerprint::of(&user.remember(1, "Desk")).to_string();
+
+    let out = user.carrova(&["devices", "features", &desk, "input=on"]);
+
+    assert!(!out.status.success());
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("not valid for feature Input"), "{stderr}");
 }
 
 #[test]

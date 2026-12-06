@@ -18,7 +18,7 @@ use super::wire::{
     read_message, write_message,
 };
 use super::{SOCKET_FILE, spawn};
-use crate::ecosystem::{HandoffItem, PeerSource, Supervisor, SupervisorConfig};
+use crate::ecosystem::{FrameSink, HandoffItem, PeerSource, Supervisor, SupervisorConfig};
 use crate::engine::Engine;
 use crate::error::{CoreError, Result};
 use crate::fsx;
@@ -65,12 +65,13 @@ impl ControlServer {
         engine: Engine,
         source: Arc<dyn PeerSource>,
         config: SupervisorConfig,
+        frames: Arc<dyn FrameSink>,
         lock: FileLock,
     ) -> Result<Self> {
         let platform = Arc::clone(engine.platform());
         let events = Arc::new(Fanout::new(Arc::clone(engine.sink())));
         let engine = engine.with_sink(Arc::clone(&events) as Arc<dyn EventSink>);
-        let supervisor = Supervisor::start_with(engine, source, config)?;
+        let supervisor = Supervisor::start_with(engine, source, config, frames)?;
         let path = platform.state_dir()?.join(SOCKET_FILE);
         fsx::remove_any(&*platform, &path)?;
         let listener = match platform.bind_local_socket(&path) {
@@ -188,7 +189,28 @@ impl Served {
             ControlRequest::PhoneSettings => ControlResponse::PhoneSettings(sup.phone_settings()),
             ControlRequest::SetPhoneSettings(s) => sup.set_phone_settings(s).map(done)?,
             ControlRequest::PhoneApps(d) => ControlResponse::PhoneApps(sup.phone_apps(&d)?),
+            ControlRequest::ScreenSettings => {
+                ControlResponse::ScreenSettings(sup.screen_settings())
+            }
+            ControlRequest::SetScreenSettings(s) => sup.set_screen_settings(s).map(done)?,
             ControlRequest::Remind(d, f) => ControlResponse::Reminded(sup.remind(&d, f)?),
+            ControlRequest::ScreenView(d) => ControlResponse::ScreenSession(sup.view_screen(&d)?),
+            ControlRequest::ScreenShare(d) => ControlResponse::ScreenSession(sup.share_screen(&d)?),
+            ControlRequest::ScreenStop(id) => sup.stop_screen(id).map(done)?,
+            ControlRequest::ScreenStopAll => {
+                sup.stop_all_screens();
+                ControlResponse::Done
+            }
+            ControlRequest::ScreenSessions => {
+                ControlResponse::ScreenSessions(sup.screen_sessions())
+            }
+            ControlRequest::FrameDone(id, seq, outcome) => {
+                sup.frame_done(id, seq, outcome).map(done)?
+            }
+            ControlRequest::SetDecodableCodecs(codecs) => {
+                sup.set_decodable_codecs(codecs);
+                ControlResponse::Done
+            }
             // Answered with more than one message ([`serve_connection`]).
             ControlRequest::ClipHistory | ControlRequest::Subscribe => {
                 return Err(ControlError::Unexpected.into());

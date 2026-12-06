@@ -1,6 +1,6 @@
 # Ecosystem Phase 3: screens and input
 
-Date: 2026-11-20. Status: proposed (awaiting user sign-off, with ADR 0005).
+Date: 2026-11-20. Status: approved by the user 2026-12-06 (all recommended answers; ADR 0005 accepted).
 Parent design (decisions, approaches, roadmap):
 `docs/superpowers/specs/2026-11-15-ecosystem-design.md`. Builds on Phase 1
 (`2026-11-15-ecosystem-phase1-design.md`) and Phase 2
@@ -160,11 +160,10 @@ locked, and ends cleanly.
 
 ## Gate 0 (before any Phase 3 code)
 
-1. **Phase 2 exit gate passed** (CLAUDE.md "stay in the current phase").
-   Still pending (user's real-hardware checklist, 2026-11-20): the plan
-   can be written, but no Phase 3 code starts until it passes.
-2. **ADR 0005 signed off** by the user.
-3. **Open questions below answered**; answers recorded here.
+1. ~~Phase 2 exit gate passed~~: dropped by the user 2026-12-06; Phase 3
+   starts now and the Phase 2 hardware checklist runs in parallel.
+2. **ADR 0005 signed off**: done, 2026-12-06.
+3. **Open questions answered**: done, 2026-12-06 (see "Decisions").
 4. **Spikes** (results written into "Spike results" before the sub-phase
    that needs them):
    - S1 (3a) Ubuntu 24.04 GNOME Wayland: ScreenCast portal + PipeWire into
@@ -323,8 +322,8 @@ anything else malformed ends the session.
   So only the **target's own** `screen`/`input` gates and decides ask vs
   auto; the initiator's value is shown read-only ("Never on Pixel 8") and
   greys the action out. Push shares ask the viewer every time ("Desktop PC
-  asks its user before it shows"); which viewer setting admits a push is
-  open question 2.
+  asks its user before it shows"); a push is admitted only when the
+  viewer's per-device `screen` is not `off` (decision 2).
 - *Builder call (main thread), user may revisit:* for `screen` and
   `input` only the **target's** value counts; the initiator's own setting
   never blocks starting a session. The UI greys the action using the
@@ -453,8 +452,8 @@ idle → requested → (target asks | auto-allowed by screen=on) → OS prompt
   AT-SPI focused role `password text` best effort, Windows UI Automation
   `IsPassword` later); this computer is locked; the target is locked
   (always, per ADR 0005 §4; the mockup toggle "Only when the other
-  computer is unlocked", `gui-ecosystem-desktop.html:1727`, is open
-  question 3, recommended dropped); the target refused or is gone.
+  computer is unlocked", `gui-ecosystem-desktop.html:1727`, is dropped,
+  decision 3); the target refused or is gone.
 - **Peer gone**: link lost, lane dropped, a sent `Input` batch without
   its `InputAck` for 2 s (only unanswered batches count, so an idle
   source waits on nothing), or no message at all on the `Screen` lane for
@@ -668,7 +667,10 @@ computer + Android 13+ phone):
 | H.264 patents | Never ship an encoder; OS/device encoders only |
 | Lock state `Unknown` on some desktops | Counts as locked: no sharing there (fail closed), said plainly in the share dialog |
 
-## Open questions for the user (each with my recommendation)
+## Decisions (user, 2026-12-06)
+
+The user accepted every recommendation below as written (the *Recommend*
+text in each item is the decision). Items 9 and 10 stay superseded by 4.
 
 Questions 1–5 came from the builder check (2026-11-20) and block ADR
 0005's sign-off; answer them first.
@@ -781,4 +783,17 @@ Questions 1–5 came from the builder check (2026-11-20) and block ADR
 
 ## Spike results
 
-- None yet.
+- **Licence (user, 2026-12-06):** `env-libvpx-sys` (MPL-2.0, under `vpx-rs`) accepted. `webpki-roots` (CDLA-Permissive-2.0, Mozilla's root certificate data) accepted too; its licence is listed in the notices. Releases link libvpx statically, so a third-party notices file (libvpx BSD + Rust crate licences) ships with 6.2.
+- **S2, WebKitGTK (2026-12-06):** Ubuntu 24.04, `libwebkit2gtk-4.1-0` 2.52.6, GNOME 46. `VideoDecoder` and `VideoEncoder` exist; `isConfigSupported` at 1920×1080: `vp8` true, `avc1.42E01F` true, `vp9` true. This machine has `gstreamer1.0-libav`, `-bad` and `-ugly` installed, so H.264 here does not prove a stock install; VP8 comes from the default `-good`. No Rust-decode fallback needed. Still open: decode→canvas latency at 1080p30 (measured once 5.3's viewer exists) and Android System WebView.
+- **Android capture (3.4 built, S4 on a phone still pending):** MediaCodec encodes every frame before Rust sees it, so on Android "skip at capture" becomes skip-after-encode with a clean resync: when an untaken frame is overtaken, both are dropped and every frame until the next key frame is skipped; Rust asks for that key frame at most once a second (encoder also sends one every 10 s). A stalled viewer costs extra key frames, never a broken picture. H.264 leaves Kotlin as 4-byte length-prefixed units with an avcC `description` (what WebCodecs expects). *Builder call (main thread), user may revisit.* Phone checks for S4: consent screen and refusal/60 s → Denied; Android 14+ `mediaProjection` service type with no `SecurityException`; "share one app" sizing; rotation sends a new config; stop from the system chip ends the share; lock behaviour (does Android blank the projection); H.264 and VP8 both decode on the laptop; 30-min battery (target ≤ 8 %); nothing left after the app is swiped away; every encoder puts SPS/PPS in csd-0/csd-1.
+- **S1, X11 part (2026-12-06, 3.3 built):** Ubuntu 24.04 GNOME 46 X11 session, one 1920×1080 panel, reference laptop, release build. Capture is MIT-SHM `GetImage` of the root into a server-created segment (SHM 1.2), read back with `pread` (no `mmap`, no `unsafe`); BGRx. Per frame: **grab 2.9 ms, BLAKE3 of the frame 1.6 ms, BGRx→I420 6.6 ms, encode 5.9 ms** (S3), so a changing 1080p screen costs ≈ 17 ms of CPU per frame (≈ 0.5 core at 30 fps). Grab + hash run every tick even when nothing changed (≈ 4.5 ms × 30 fps ≈ 0.14 core on a static screen; XDamage could skip them, not needed now). Live `capture_smoke_live`, 3 s of a mostly static desktop: 17 frames sent (1 key, 433 KB) at 1920×1080, process CPU 30 % of one core. Unchanged frames are skipped except a 1 fps keep-alive (hash in memory only). 4K: an exact 2:1 path in the converter takes 4K → 1080p in **9.6 ms** (box scaler was 25.8 ms); capture fits sources into the request's size, so a 4K screen into 1080p lands on exactly half. Other large ratios (e.g. 2560×1440 → 1920×1080) still use the box scaler (`shortcut:` in `media/convert.rs`); not measured. Not tested here: 4K panel, multi-monitor (the whole root is captured), resolution change mid-share (handled: a new size rebuilds the encoder, next frame key; unit-tested with a fake source only).
+- **S1, Wayland part (built, not run; user checks on a GNOME 46 Wayland session):** `ashpd` 0.14 (MIT) on zbus 6 with its own runtime (`async-io`, already in the desktop tree via `notify-rust`; no tokio added) + `pipewire` 0.10 (MIT, links the system `libpipewire-0.3`; build needs `libpipewire-0.3-dev`, added to `just setup-ubuntu`). Monitor source, cursor embedded, one stream; persist mode `ExplicitlyRevoked` with an incoming token, else `Application`. Formats offered: BGRx/BGRA/RGBx/RGBA, shared memory only (no modifiers, so no DMA-BUF); first `EnumFormat` asks for the fitted size (≤ 1920 long edge), the second accepts up to 16384 if the compositor cannot scale. Checklist (run `capture_smoke_live` on Wayland, then a real share in 3a's app):
+  1. The portal dialog appears; picking a monitor starts frames; the smoke line shows the size sent. Record whether GNOME delivered ≤ 1920 px (scaled) or the native size from a larger monitor.
+  2. Cancel the dialog → `Denied` (test panics with `Denied`, not `Io`).
+  3. Frame format and buffer type: frames arrive at all (if none arrive, GNOME sent DMA-BUF despite no modifiers: record it, we need the import path).
+  4. A static screen sends ~1 frame/s; moving a window sends 30 fps; CPU per frame vs X11.
+  5. GNOME's sharing indicator shows while capturing; its Stop button ends the share → next pull returns `Ended` within ~1 s; dropping the capture removes the indicator.
+  6. Restore token: first share with "Remember this selection" returns a token; a second share passing it skips the dialog; after logout it asks again.
+  7. Lock the screen while sharing: what the stream shows (black, frozen, frames stop) and whether it ends.
+  8. Change the monitor resolution mid-share: a new config, next frame key, no error.
+- **S3, encoder (2026-12-06):** crate `vpx-rs` 0.2.1 (BSD-2-Clause, released 2025-09, safe API over `env-libvpx-sys` 5, MPL-2.0, unmodified). It exposes everything realtime VP8 needs without `unsafe` in our code: CBR, realtime deadline, error resilient, per-frame force-keyframe, `CpuUsed`, screen-content mode. `vpx-encode` was rejected (no keyframe forcing, no deadline choice, last release 2022); `vpx-sys`/`libvpx` (rust-av) are unmaintained since 2021. Gap: no runtime config update, so a bitrate change rebuilds the encoder (one keyframe per change; `shortcut:` in `media/vp8.rs`). Builds against system libvpx via pkg-config (bindgen, so `libclang-dev`); release builds link it statically (`VPX_LIB_DIR`/`VPX_STATIC`), since Ubuntu's soname differs per release (22.04 `libvpx7`, 24.04 `libvpx9`). Linux only for now (feature `screen`). Reference laptop (Ryzen 5 5600H, 6 cores/12 threads, libvpx 1.14.0), release build, 2 encoder threads, `cpu-used` −8, 4 Mbit/s, 1080p screen-like picture scrolling one row per frame: **encode 5.6 ms/frame, BGRx→I420 6.7 ms/frame, 12.3 ms total** (budget 15 ms). Cores not measured separately; the wall time is ≈ 0.4 core at 30 fps. Conversion: hand-written loop, no new dependency (BT.601 limited range, 2×2 chroma average, box downscale). Downscaling 4K → 1080p takes 25.8 ms/frame with the box scaler, so 3.3 should have PipeWire deliver ≤ 1920 px or the scaler needs a faster path. Text legibility at 4 Mbit/s: not judged (no decoded output viewed yet). AppImage/`.deb` jobs: `libvpx-dev` + `libclang-dev` added to `just setup-ubuntu`; not yet run in CI.

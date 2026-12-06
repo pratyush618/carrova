@@ -134,3 +134,12 @@
 .m-keep[hidden] {
   display: none;
 }
+
+/* The share bar sits above the page, full width, instead of floating over its top bar. */
+.m-app .s-sharebar {
+  position: static;
+  translate: none;
+  max-inline-size: none;
+  margin: var(--sp-1) var(--sp-2) 0;
+  border-radius: var(--r-card);
+}

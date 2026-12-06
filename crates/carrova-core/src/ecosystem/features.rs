@@ -11,8 +11,8 @@ use std::time::Duration;
 use carrova_crypto::identity::DeviceId;
 use carrova_link::{
     ClipItem, Feature, FeatureState, FileOffer, LaneGate, LaneKind, LinkError, OfferAnswer,
-    PolicyUpdate, ReceivedHandoff, RefuseReason, RingMsg, accept_lane, open_lane, receive_file,
-    recv_clip, recv_handoff, recv_policy, recv_ring, send_policy, serve_ping,
+    PolicyUpdate, ReceivedHandoff, RefuseReason, RingMsg, SessionId, accept_lane, open_lane,
+    receive_file, recv_clip, recv_handoff, recv_policy, recv_ring, send_policy, serve_ping,
 };
 use carrova_platform::{ClipContent, ClipKind, PlatformError};
 use carrova_transport::{Connection, ProtocolViolation, Stream, TransportError};
@@ -106,6 +106,8 @@ pub(super) fn push_policy(shared: &Shared, device: &DeviceId, conn: &Connection)
 struct Gate<'a> {
     shared: &'a Shared,
     device: DeviceId,
+    /// The link the lanes come in on.
+    generation: u64,
 }
 
 impl Gate<'_> {
@@ -115,7 +117,11 @@ impl Gate<'_> {
 }
 
 impl LaneGate for Gate<'_> {
-    fn admit(&self, kind: LaneKind) -> std::result::Result<(), RefuseReason> {
+    fn admit(
+        &self,
+        kind: LaneKind,
+        session: Option<SessionId>,
+    ) -> std::result::Result<(), RefuseReason> {
         let off = |f| self.local(f) == FeatureState::Off;
         let refused = match kind {
             LaneKind::Policy | LaneKind::Ping => false,
@@ -127,6 +133,20 @@ impl LaneGate for Gate<'_> {
             LaneKind::Notify => off(Feature::Notifications),
             LaneKind::Messages => off(Feature::Messages),
             LaneKind::Calls => off(Feature::Calls),
+            // Session control: only where an indicator can show, and to
+            // a device that may see (or push to) this one.
+            LaneKind::Screen => {
+                !self.shared.config.screen_sessions || (off(Feature::Screen) && off(Feature::Input))
+            }
+            // Frames of a live session on this link, from its sharer.
+            LaneKind::Video => session.is_none_or(|s| {
+                let sharer = super::screen::Role::Sharer;
+                (self.shared.screens)
+                    .for_video(self.generation, s, sharer)
+                    .is_none()
+            }),
+            // Control comes in 3b.
+            LaneKind::Input => true,
         };
         if refused {
             Err(RefuseReason::NotAllowed)
@@ -154,17 +174,23 @@ pub(super) fn serve(
     generation: u64,
     closed: &Cancel,
 ) -> LinkError {
-    let gate = Gate { shared, device };
+    let gate = Gate {
+        shared,
+        device,
+        generation,
+    };
     loop {
         match accept_lane(conn, &gate, LANE_WAIT) {
-            Ok((kind, stream)) => {
+            Ok((kind, session, stream)) => {
                 let lane = Lane {
                     shared: Arc::clone(shared),
                     device,
                     generation,
                     closed: closed.clone(),
                 };
-                if let Err(e) = shared.spawn("carrova-link-lane", move || lane.run(kind, stream)) {
+                if let Err(e) =
+                    shared.spawn("carrova-link-lane", move || lane.run(kind, session, stream))
+                {
                     tracing::warn!(error = %e, "lane dropped");
                 }
             }
@@ -201,7 +227,7 @@ struct Lane {
 }
 
 impl Lane {
-    fn run(self, kind: LaneKind, stream: Stream) {
+    fn run(self, kind: LaneKind, session: Option<SessionId>, stream: Stream) {
         let served = match kind {
             LaneKind::Policy => self.policy(stream),
             LaneKind::Ping => serve_ping(stream).map_err(CoreError::from),
@@ -218,6 +244,18 @@ impl Lane {
             LaneKind::Calls => {
                 give::serve_calls(&self.shared, self.device, self.generation, stream)
             }
+            LaneKind::Screen => super::screen::serve(
+                &self.shared,
+                self.device,
+                self.generation,
+                &self.closed,
+                stream,
+            ),
+            LaneKind::Video => {
+                super::screen::receive(&self.shared, self.generation, session, stream)
+            }
+            // The gate refuses it (control comes in 3b).
+            LaneKind::Input => return,
         };
         if let Err(e) = served {
             tracing::debug!(lane = ?kind, error = %e, "lane failed");
@@ -232,11 +270,9 @@ impl Lane {
     fn ask(&self, kind: AskKind) -> OfferAnswer {
         let sink = &**self.shared.engine.sink();
         let expiry = self.shared.config.ask_expiry;
-        match self
-            .shared
-            .asks
-            .ask(sink, self.device, kind, expiry, &self.closed)
-        {
+        match self.shared.asks.ask(sink, self.device, kind, expiry, || {
+            self.closed.is_cancelled()
+        }) {
             Some(Answer::Accept) => OfferAnswer::Accept { resume_from: 0 },
             Some(Answer::Decline) => OfferAnswer::Decline,
             None => OfferAnswer::Expired,

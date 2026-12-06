@@ -50,6 +50,7 @@ const DESK_PC: LinkedDeviceView = {
     row('files', 'ask'),
   ],
   missing: [],
+  screen: { kind: 'view' },
 };
 
 const TEXT: NoteView = {

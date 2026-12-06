@@ -10,7 +10,8 @@ use std::sync::{Arc, LazyLock, Mutex, OnceLock, PoisonError};
 use carrova_core::devices::{DeviceRecord, KnownDevices};
 use carrova_core::ecosystem::{
     Answer, AskId, ClipSettings, HandoffItem, PAIR_CONFIRM_WINDOW, PairInvite, PeerState,
-    SharedSupervisor, SupervisorHandle, accept_invite, link_with_code, offer_pairing,
+    PresenceSource, SharedSupervisor, SupervisorConfig, SupervisorHandle, accept_invite,
+    link_with_code, offer_pairing,
 };
 use carrova_core::lan::CODE_LIFETIME;
 use carrova_core::{Cancel, CodeOffer, CoreError, Engine, Event, EventSink, NullSink, SessionId};
@@ -37,6 +38,18 @@ use crate::worker::blocking;
 /// engine's own sink would only repeat them.
 fn link_engine(platform: &Arc<dyn Platform>) -> Engine {
     Engine::new(Arc::clone(platform), Vec::new(), Arc::new(NullSink))
+}
+
+/// Attach to (or start) the user's supervisor as the app: it shows the
+/// sharing indicator, so it serves screen sessions.
+fn attach_app(platform: &Arc<dyn Platform>) -> Result<SharedSupervisor, CoreError> {
+    let source = Arc::new(PresenceSource::new(Arc::clone(platform)));
+    let config = SupervisorConfig {
+        screen_sessions: true,
+        ..SupervisorConfig::default()
+    };
+    let frames = crate::screen_frames::screen_frames();
+    SharedSupervisor::attach_with(link_engine(platform), source, config, frames)
 }
 
 /// This process's one link supervisor slot, shared by every start point:
@@ -78,10 +91,7 @@ pub fn start_once(
 ///
 /// The supervisor could not start, nor be reached.
 pub fn start_process_link(platform: &Arc<dyn Platform>) -> Result<(), CoreError> {
-    start_once(&PROCESS_LINK, || {
-        SharedSupervisor::attach(link_engine(platform))
-    })
-    .map(drop)
+    start_once(&PROCESS_LINK, || attach_app(platform)).map(drop)
 }
 
 /// Start the link supervisor (attaching again whenever its host process
@@ -91,9 +101,7 @@ pub fn start_process_link(platform: &Arc<dyn Platform>) -> Result<(), CoreError>
 ///
 /// The supervisor could not start, nor be reached.
 pub fn start_link(state: &AppState) -> Result<(), CommandError> {
-    serve_link(state, || {
-        SharedSupervisor::attach(link_engine(&state.platform))
-    })
+    serve_link(state, || attach_app(&state.platform))
 }
 
 /// Serve [`AppState::link`] to the commands, started with `start` unless

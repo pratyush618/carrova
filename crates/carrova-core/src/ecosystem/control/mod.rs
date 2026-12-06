@@ -24,6 +24,7 @@ use carrova_link::{
     ActionResult, AppEntry, CallCommand, CallReply, Feature, FeatureState, NotifyAction,
     ReceivedClip, SmsReply, SmsRequest,
 };
+use carrova_platform::Codec;
 use carrova_platform::phone::Note;
 
 pub use client::ControlClient;
@@ -35,8 +36,9 @@ pub use wire::{ControlError, ControlRequest, ControlResponse, MAX_CONTROL_MESSAG
 #[cfg(doc)]
 use super::Supervisor;
 use super::{
-    Answer, AskId, ClipSettings, HandoffItem, LinkedPeer, PeerSource, PhoneSettings,
-    PresenceSource, SupervisorConfig,
+    Answer, AskId, ClipSettings, FrameOutcome, FrameSink, HandoffItem, LinkedPeer, NoFrames,
+    PeerSource, PhoneSettings, PresenceSource, ScreenSessionId, ScreenSessionView, ScreenSettings,
+    SupervisorConfig,
 };
 use crate::engine::Engine;
 use crate::error::Result;
@@ -297,6 +299,27 @@ impl SupervisorHandle {
         self.done(ControlRequest::SetPhoneSettings(settings))
     }
 
+    /// [`Supervisor::screen_settings`].
+    ///
+    /// # Errors
+    ///
+    /// The control socket failed.
+    pub fn screen_settings(&self) -> Result<ScreenSettings> {
+        match self.send(ControlRequest::ScreenSettings)? {
+            ControlResponse::ScreenSettings(settings) => Ok(settings),
+            _ => Err(ControlError::Unexpected.into()),
+        }
+    }
+
+    /// [`Supervisor::set_screen_settings`].
+    ///
+    /// # Errors
+    ///
+    /// As [`Supervisor::set_screen_settings`], or the control socket failed.
+    pub fn set_screen_settings(&self, settings: ScreenSettings) -> Result<()> {
+        self.done(ControlRequest::SetScreenSettings(settings))
+    }
+
     /// [`Supervisor::phone_apps`].
     ///
     /// # Errors
@@ -321,6 +344,79 @@ impl SupervisorHandle {
         }
     }
 
+    /// [`Supervisor::view_screen`]: blocks until the device answers.
+    ///
+    /// # Errors
+    ///
+    /// As [`Supervisor::view_screen`], or the control socket failed.
+    pub fn view_screen(&self, device: &DeviceId) -> Result<ScreenSessionId> {
+        self.session(ControlRequest::ScreenView(*device))
+    }
+
+    /// [`Supervisor::share_screen`]: blocks until the device answers.
+    ///
+    /// # Errors
+    ///
+    /// As [`Supervisor::share_screen`], or the control socket failed.
+    pub fn share_screen(&self, device: &DeviceId) -> Result<ScreenSessionId> {
+        self.session(ControlRequest::ScreenShare(*device))
+    }
+
+    fn session(&self, request: ControlRequest) -> Result<ScreenSessionId> {
+        match self.send(request)? {
+            ControlResponse::ScreenSession(id) => Ok(id),
+            _ => Err(ControlError::Unexpected.into()),
+        }
+    }
+
+    /// [`Supervisor::stop_screen`].
+    ///
+    /// # Errors
+    ///
+    /// As [`Supervisor::stop_screen`], or the control socket failed.
+    pub fn stop_screen(&self, id: ScreenSessionId) -> Result<()> {
+        self.done(ControlRequest::ScreenStop(id))
+    }
+
+    /// [`Supervisor::stop_all_screens`].
+    ///
+    /// # Errors
+    ///
+    /// The control socket failed.
+    pub fn stop_all_screens(&self) -> Result<()> {
+        self.done(ControlRequest::ScreenStopAll)
+    }
+
+    /// [`Supervisor::screen_sessions`].
+    ///
+    /// # Errors
+    ///
+    /// The control socket failed.
+    pub fn screen_sessions(&self) -> Result<Vec<ScreenSessionView>> {
+        match self.send(ControlRequest::ScreenSessions)? {
+            ControlResponse::ScreenSessions(sessions) => Ok(sessions),
+            _ => Err(ControlError::Unexpected.into()),
+        }
+    }
+
+    /// [`Supervisor::frame_done`].
+    ///
+    /// # Errors
+    ///
+    /// As [`Supervisor::frame_done`], or the control socket failed.
+    pub fn frame_done(&self, id: ScreenSessionId, seq: u64, outcome: FrameOutcome) -> Result<()> {
+        self.done(ControlRequest::FrameDone(id, seq, outcome))
+    }
+
+    /// [`Supervisor::set_decodable_codecs`].
+    ///
+    /// # Errors
+    ///
+    /// The control socket failed.
+    pub fn set_decodable_codecs(&self, codecs: Vec<Codec>) -> Result<()> {
+        self.done(ControlRequest::SetDecodableCodecs(codecs))
+    }
+
     /// The supervisor's events from now on (besides the engine's sink of
     /// the process running it). The receiver ends when it stops, or once
     /// it falls more than 1024 events behind.
@@ -343,12 +439,18 @@ impl SupervisorHandle {
 /// As [`attach_or_start_with`].
 pub fn attach_or_start(engine: Engine) -> Result<SupervisorHandle> {
     let source = Arc::new(PresenceSource::new(Arc::clone(engine.platform())));
-    attach_or_start_with(engine, source, SupervisorConfig::default())
+    attach_or_start_with(
+        engine,
+        source,
+        SupervisorConfig::default(),
+        Arc::new(NoFrames),
+    )
 }
 
 /// Attach to the user's supervisor, or, if no process runs one, start it
-/// here with `source` and `config` and serve it (where the OS has local
-/// sockets).
+/// here with `source`, `config` and `frames` and serve it (where the OS has
+/// local sockets). Viewed frames reach `frames` only in the process that
+/// hosts the supervisor.
 ///
 /// # Errors
 ///
@@ -358,6 +460,7 @@ pub fn attach_or_start_with(
     engine: Engine,
     source: Arc<dyn PeerSource>,
     config: SupervisorConfig,
+    frames: Arc<dyn FrameSink>,
 ) -> Result<SupervisorHandle> {
     let platform = Arc::clone(engine.platform());
     let dir = platform.state_dir()?;
@@ -369,7 +472,8 @@ pub fn attach_or_start_with(
     let started = Instant::now();
     loop {
         if let Some(lock) = platform.try_lock_exclusive(&dir.join(LOCK_FILE))? {
-            return ControlServer::start(engine, source, config, lock).map(SupervisorHandle::Local);
+            return ControlServer::start(engine, source, config, frames, lock)
+                .map(SupervisorHandle::Local);
         }
         match ControlClient::connect(&platform) {
             Ok(client) => return Ok(SupervisorHandle::Remote(client)),

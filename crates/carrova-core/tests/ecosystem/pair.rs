@@ -12,9 +12,9 @@ use carrova_core::ecosystem::{
 };
 use carrova_core::{Cancel, CoreError, Engine, NullSink};
 use carrova_crypto::identity::{DeviceKey, Fingerprint};
-use carrova_link::{Feature, FeatureState, PolicyDoc};
-use carrova_platform::OsKind;
+use carrova_link::{Feature, FeatureState, PolicyDoc, new_computer_defaults};
 use carrova_platform::fake::FakePlatform;
+use carrova_platform::{OsKind, Platform};
 use carrova_transport::TransportError;
 
 use crate::lan_support::{Side, loopback};
@@ -72,8 +72,29 @@ fn pair_with_invite_remembers_both_sides() {
     let policy = PolicyStore::open(&*host.platform).unwrap();
     assert_eq!(
         policy.get(&*host.platform, &on_host.public).unwrap(),
-        PolicyDoc::computer_defaults()
+        new_computer_defaults(FeatureState::Ask)
     );
+}
+
+#[test]
+fn new_computer_link_takes_new_links_setting() {
+    let (host, guest) = (Side::named(Some("Host")), Side::named(Some("Guest")));
+    let dir = host.platform.state_dir().unwrap().join("screen");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("settings.json"),
+        br#"{ "version": 1, "who_can_ask": "linked", "new_links": "on" }"#,
+    )
+    .unwrap();
+    let (invite, join) = offer(&host);
+
+    accept_invite(&guest.engine, &invite, &Cancel::default()).unwrap();
+    let on_host = join.join().unwrap().unwrap();
+
+    let policy = PolicyStore::open(&*host.platform).unwrap();
+    let doc = policy.get(&*host.platform, &on_host.public).unwrap();
+    assert_eq!(doc, new_computer_defaults(FeatureState::On));
+    assert_eq!(doc.get(Feature::Input), FeatureState::Off);
 }
 
 #[test]

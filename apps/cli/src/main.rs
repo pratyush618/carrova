@@ -13,6 +13,7 @@ mod prompt;
 mod recipes;
 mod render;
 mod report;
+mod screen;
 mod session;
 
 #[cfg(test)]
@@ -107,6 +108,8 @@ enum Command {
     File(link::FileArgs),
     /// Open a link or file on a linked device.
     Handoff(link::HandoffArgs),
+    /// End every screen session (a terminal escape hatch).
+    Screen(screen::ScreenArgs),
     /// Show or choose who may find this computer nearby.
     Visibility(devices::VisibilityArgs),
     /// Opt-in local error reports: choose, list, inspect, delete, or turn
@@ -162,6 +165,7 @@ fn run(cli: Cli, reports: &Result<Reports, PlatformError>) -> Result<ExitCode> {
         Command::Clip(a) => link::clip(&mut out, a),
         Command::File(a) => link::file(&mut out, a),
         Command::Handoff(a) => link::handoff(&mut out, &a),
+        Command::Screen(a) => screen::screen(&mut out, &a),
         Command::Visibility(a) => devices::visibility(&mut out, &a),
         Command::Report(a) => {
             let reports = reports

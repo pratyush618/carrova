@@ -32,8 +32,14 @@ export type Phase2Feature = (typeof PHASE2_FEATURES)[number];
 export const isPhase2 = (feature: Feature): feature is Phase2Feature =>
   PHASE2_FEATURES.some((f) => f === feature);
 
-/** Each Phase 2 feature's glyph. */
-export const FEATURE_ICON: Readonly<Record<Phase2Feature, IconName>> = {
+/** The features a device page shows: Phase 2's, then screen sharing (Phase 3). */
+export type PageFeature = Phase2Feature | 'screen';
+
+export const isPageFeature = (feature: Feature): feature is PageFeature =>
+  feature === 'screen' || isPhase2(feature);
+
+/** Each shown feature's glyph. */
+export const FEATURE_ICON: Readonly<Record<PageFeature, IconName>> = {
   clipboard: 'copy',
   ring: 'ring',
   files: 'file',
@@ -41,6 +47,7 @@ export const FEATURE_ICON: Readonly<Record<Phase2Feature, IconName>> = {
   notifications: 'bell',
   messages: 'msg',
   calls: 'phone',
+  screen: 'eye',
 };
 
 export interface DeviceIntents {
@@ -59,6 +66,10 @@ export interface DeviceIntents {
   readonly onCalls?: () => void;
   /** Set up this computer's mic and speakers for calls (absent: not offered here). */
   readonly onCallAudio?: () => void;
+  /** Ask to see its screen here (absent: not offered here). */
+  readonly onViewScreen?: () => void;
+  /** Ask to show this screen on it (absent: not offered here). */
+  readonly onShareScreen?: () => void;
 }
 
 /** The phone features that need a permission on the phone, in banner order. */

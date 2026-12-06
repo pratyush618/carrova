@@ -10,7 +10,7 @@ use serde::de::DeserializeOwned;
 use tokio::time::{Instant, timeout, timeout_at};
 
 use crate::cancel::Watch;
-use crate::error::{Result, TransportError};
+use crate::error::{ProtocolViolation, Result, TransportError};
 use crate::tuning::{FRAME_WRITE_TIMEOUT, STREAM_OPEN_TIMEOUT};
 use crate::wire::{STREAM_CANCELLED, StreamOpen, StreamReader, encode_frame};
 
@@ -74,6 +74,21 @@ impl Stream {
                 .map_err(|_| TransportError::Timeout)??;
             filled.then_some(()).ok_or(TransportError::StreamFinished)
         })
+    }
+
+    /// Send this lane's data ahead of lanes with a lower `priority` (default
+    /// 0) when the connection is congested; lanes of equal priority share.
+    pub fn set_priority(&mut self, priority: i32) -> Result<()> {
+        self.send
+            .set_priority(priority)
+            .map_err(|_| ProtocolViolation::StreamClosed.into())
+    }
+
+    /// This lane's send priority (see [`Self::set_priority`]).
+    pub fn priority(&self) -> Result<i32> {
+        self.send
+            .priority()
+            .map_err(|_| ProtocolViolation::StreamClosed.into())
     }
 
     /// Finish this side of the lane: the peer reads what was sent, then

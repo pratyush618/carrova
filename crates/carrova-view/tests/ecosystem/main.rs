@@ -10,13 +10,14 @@ use carrova_core::ecosystem::{
 };
 use carrova_crypto::identity::{DeviceKey, Fingerprint};
 use carrova_crypto::pairing::PairingCode;
-use carrova_link::{ClipItem, Feature, FeatureState, Group, PolicyDoc, allowed};
+use carrova_link::{ClipItem, Feature, FeatureState, Group, PolicyDoc, effective};
 use carrova_platform::OsKind;
 use carrova_view::ecosystem::{
     AskTopic, ClipKind, PREVIEW_CHARS, TransferState, Transfers, ask_view, clip_history_view,
     feature_rows, linked_device_views, pair_invite_view, pair_peer_view,
 };
 use carrova_view::lan::code_view;
+use carrova_view::screen::{GreyReason, ScreenAction};
 
 fn doc(entries: &[(Feature, FeatureState)]) -> PolicyDoc {
     PolicyDoc {
@@ -26,7 +27,7 @@ fn doc(entries: &[(Feature, FeatureState)]) -> PolicyDoc {
 }
 
 #[test]
-fn rows_list_phase_two_features_in_spec_order() {
+fn rows_list_features_in_spec_order() {
     let rows = feature_rows(&PolicyDoc::phone_defaults(), None);
     let order: Vec<_> = rows.iter().map(|r| r.feature).collect();
     assert_eq!(
@@ -38,11 +39,24 @@ fn rows_list_phase_two_features_in_spec_order() {
             Feature::Handoff,
             Feature::Notifications,
             Feature::Messages,
-            Feature::Calls
+            Feature::Calls,
+            Feature::Screen
         ]
     );
     assert_eq!(rows[0].group, Group::Quiet);
     assert_eq!(rows[2].group, Group::Ask);
+    assert_eq!(rows[7].group, Group::View, "three states: ask, on, off");
+}
+
+/// "Screen sharing with this device": only the device being seen decides.
+#[test]
+fn screen_row_takes_the_targets_setting() {
+    let local = doc(&[(Feature::Screen, FeatureState::Off)]);
+    let remote = doc(&[(Feature::Screen, FeatureState::On)]);
+    let rows = feature_rows(&local, Some(&remote));
+    let screen = rows.iter().find(|r| r.feature == Feature::Screen).unwrap();
+    assert_eq!(screen.local, FeatureState::Off);
+    assert_eq!(screen.effective, FeatureState::On);
 }
 
 #[test]
@@ -76,7 +90,7 @@ fn effective_matches_gate() {
                 let f = row.feature;
                 assert_eq!(
                     row.effective,
-                    allowed(&local, &remote, f),
+                    effective(&local, &remote, f),
                     "{f:?} {l:?}/{r:?}"
                 );
             }
@@ -141,6 +155,7 @@ fn peer(seed: u8, state: PeerState, remote: Option<PolicyDoc>) -> LinkedPeer {
         local: PolicyDoc::phone_defaults(),
         remote,
         missing: Vec::new(),
+        screen_supported: None,
     }
 }
 
@@ -170,6 +185,32 @@ fn linked_device_view_allows_only_what_the_gate_lets_through() {
 
     let unknown = &linked_device_views(&[peer(5, PeerState::Linked, None)])[0];
     assert!(!unknown.allows(Feature::Clipboard), "no remote policy yet");
+}
+
+#[test]
+fn linked_device_view_offers_the_screen_by_the_targets_setting() {
+    let asks = doc(&[(Feature::Screen, FeatureState::Ask)]);
+    let view = &linked_device_views(&[peer(6, PeerState::Linked, Some(asks.clone()))])[0];
+    assert_eq!(view.screen, ScreenAction::View);
+
+    let never = &linked_device_views(&[peer(7, PeerState::Linked, None)])[0];
+    assert_eq!(
+        never.screen,
+        ScreenAction::Greyed {
+            reason: GreyReason::Never
+        }
+    );
+
+    let old = LinkedPeer {
+        screen_supported: Some(false),
+        ..peer(8, PeerState::Linked, Some(asks))
+    };
+    assert_eq!(
+        linked_device_views(&[old])[0].screen,
+        ScreenAction::Greyed {
+            reason: GreyReason::NeedsUpdate
+        }
+    );
 }
 
 #[test]

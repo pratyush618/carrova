@@ -46,6 +46,26 @@ pub enum PlatformError {
     #[error("phone permission missing: {0:?}")]
     PermissionDenied(crate::phone::PhonePerm),
 
+    /// The OS ended a screen share (e.g. the user pressed Stop in the
+    /// portal or the media projection stopped).
+    #[error("screen share ended")]
+    Ended,
+
+    /// The user pressed Stop on Carrova's own system surface for a screen
+    /// share (Android's sharing notification): ends it as the in-app Stop
+    /// does.
+    #[error("screen share stopped by the user")]
+    Stopped,
+
+    /// The user refused the OS prompt (e.g. the screen-share picker).
+    #[error("refused at the OS prompt")]
+    Denied,
+
+    /// The video encoder refused a setting or a frame; the text is the
+    /// codec library's error (no frame data).
+    #[error("video encoder error: {0}")]
+    Encoder(String),
+
     /// I/O failure on a specific path.
     #[error("I/O error on {path}: {source}")]
     Io {

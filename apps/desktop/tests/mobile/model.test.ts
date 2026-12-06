@@ -73,6 +73,7 @@ const computer = (
     },
   ],
   missing: [],
+  screen: { kind: 'greyed', reason: 'never' },
 });
 
 describe('why a linked computer cannot get a send now', () => {

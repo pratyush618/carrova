@@ -22,5 +22,10 @@ export const errors = {
   request_expired: 'Nobody answered in time',
   request_refused: 'The other computer needs a code now',
   bad_update: "The update didn't install",
+  screen_busy: 'A screen is already being shared',
+  peer_too_old: 'Update Carrova on the other device to share screens',
+  screen_unavailable: "Screen sharing isn't available with this device",
+  screen_ended: 'That screen session already ended',
+  screen_denied: 'Screen sharing was cancelled on this device',
   internal: 'Something went wrong',
 } as const;

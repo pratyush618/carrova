@@ -30,12 +30,13 @@ use std::path::PathBuf;
 
 use carrova_crypto::identity::{DEVICE_SEED_LEN, DeviceId, DeviceKey, Fingerprint};
 use carrova_crypto::pairing::{KNOWN_SECRET_LEN, KnownSecret};
+use carrova_link::{Feature, FeatureState};
 use carrova_platform::{FileKind, FileLock, Platform};
 use serde::{Deserialize, Serialize};
 
 pub use record::{DeviceRecord, HintUpdate};
 
-use crate::ecosystem::PolicyStore;
+use crate::ecosystem::{PolicyStore, clear_token_unless};
 use crate::error::{CoreError, Corruption, EncodeError, Result};
 use crate::fsx;
 use crate::lan::clean_device_name;
@@ -300,6 +301,12 @@ impl KnownDevices {
         }
         file.epoch = new_epoch()?;
         self.save(platform, &file)?;
+        let policies = self.policies();
+        let always = file.devices.iter().any(|d| {
+            (policies.get(platform, &d.public))
+                .is_ok_and(|p| p.get(Feature::Screen) == FeatureState::On)
+        });
+        clear_token_unless(platform, always);
         Ok(true)
     }
 
@@ -323,6 +330,7 @@ impl KnownDevices {
             }
         }
         self.policies().remove_all(platform)?;
+        clear_token_unless(platform, false);
         self.save(
             platform,
             &KnownFile {

@@ -15,7 +15,7 @@ fn ring(msg: RingMsg) -> RingMsg {
     let (a, b) = linked();
     thread::scope(|s| {
         let server = s.spawn(|| {
-            let (kind, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (kind, _, stream) = accept_lane(&b, &Open, T).unwrap();
             assert_eq!(kind, LaneKind::Ring);
             recv_ring(stream).unwrap()
         });
