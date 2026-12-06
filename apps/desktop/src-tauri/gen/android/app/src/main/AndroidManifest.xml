@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- Screen sharing: the link service holds this type while the phone screen is shared. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- QR scan when pairing (ZXing, offline). -->
@@ -70,7 +72,7 @@
         <service
             android:name="org.byteveda.carrova.LinkService"
             android:exported="false"
-            android:foregroundServiceType="connectedDevice" />
+            android:foregroundServiceType="connectedDevice|mediaProjection" />
 
         <receiver
             android:name="org.byteveda.carrova.BootReceiver"
@@ -138,6 +140,13 @@
         <!-- Android's runtime-permission dialog, over the app (Perms.request). -->
         <activity
             android:name="org.byteveda.carrova.platform.PermRequestActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Android's screen-capture consent, over the app (Capture.start). -->
+        <activity
+            android:name="org.byteveda.carrova.platform.CaptureActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />

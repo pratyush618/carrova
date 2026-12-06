@@ -69,3 +69,11 @@ fn no_tap_or_an_unknown_one_is_none() {
     assert_eq!(update_tap(None), None);
     assert_eq!(update_tap(Some("install")), None);
 }
+
+#[test]
+fn lock_answer_maps() {
+    assert_eq!(lock_state(Some(true)), ScreenLock::Locked);
+    assert_eq!(lock_state(Some(false)), ScreenLock::Unlocked);
+    // A failed JNI call.
+    assert_eq!(lock_state(None), ScreenLock::Unknown);
+}

@@ -14,7 +14,7 @@ import org.byteveda.Carrova.MainActivity
 import org.byteveda.Carrova.R
 
 /**
- * Foreground service (`connectedDevice`) that keeps the process, and the Rust link supervisor
+ * Foreground service (`connectedDevice`, plus `mediaProjection` while the screen is shared) that keeps the process, and the Rust link supervisor
  * in it, alive without the app's window (ADR 0003, lifetime mechanism 2). Rust starts, updates
  * and stops it (`Platform::keep_running`): while some device is linked, and after boot or an
  * app update only if one is. No decisions here; Pause/Resume only record the tap, which Rust
@@ -41,11 +41,18 @@ class LinkService : Service() {
             ACTION_RESUME -> pauseTapped = false
         }
         // Every start must promote the service within seconds.
-        startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        promote()
         return START_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun promote() {
+        val projection = if (projecting) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0
+        startForeground(
+            NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or projection,
+        )
+    }
 
     private fun refresh() {
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification())
@@ -104,6 +111,7 @@ class LinkService : Service() {
 
         @Volatile private var running: LinkService? = null
         @Volatile private var notice: Notice? = null
+        @Volatile private var projecting = false
 
         /** The user's last Pause/Resume tap (read by Rust through `Service.paused`). */
         @Volatile var pauseTapped = false
@@ -116,6 +124,16 @@ class LinkService : Service() {
         /** Start the service (boot, app update), before Rust has said what it shows. */
         fun start(context: Context) {
             context.startForegroundService(Intent(context, LinkService::class.java))
+        }
+
+        /**
+         * Hold the `mediaProjection` type too while a screen capture runs ([on]); Android 14 wants
+         * it before the projection starts, so adding it needs the service running.
+         */
+        fun project(on: Boolean) {
+            projecting = on
+            val service = running
+            if (service != null) service.promote() else check(!on) { "link service not running" }
         }
 
         /** Show [shown]: update the running service's notification, or start the service. */

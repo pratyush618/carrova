@@ -17,6 +17,14 @@ object Service {
         context.stopService(Intent(context, LinkService::class.java))
     }
 
+    /**
+     * Add the `mediaProjection` foreground type for a capture's length ([on]), or drop it again.
+     * Adding needs the service running.
+     */
+    fun projecting(on: Boolean) {
+        LinkService.project(on)
+    }
+
     /** Whether the user tapped Pause (and not Resume since) in the notification. */
     @JvmStatic
     fun paused(): Boolean = LinkService.pauseTapped

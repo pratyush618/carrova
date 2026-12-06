@@ -11,16 +11,17 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use super::files::{self, MediaStoreSink};
-use super::{clipboard, net, phone, ring, scan, service, update};
+use super::{capture, clipboard, net, phone, ring, scan, service, update};
 use crate::phone::{
     CallRecord, CallState, Contact, Cursor, Note, PermState, PhoneEvent, PhonePerm, PhoneWatch,
     SendOutcome, Sim, SmsMessage, SmsThread,
 };
 use crate::sys;
 use crate::{
-    Allocation, AppPackage, ClipContent, DirEntry, DiskInfo, DownloadSink, FileLock, FileMeta,
-    FsId, LanInterface, LinkNotice, MulticastGuard, OsKind, Platform, PlatformError, ProcessInfo,
-    SemanticRoot, SnapshotCapability, SocketBuffers, UpdateNotice, UpdateTap,
+    Allocation, AppPackage, CaptureRequest, ClipContent, Codec, DirEntry, DiskInfo, DownloadSink,
+    FileLock, FileMeta, FsId, LanInterface, LinkNotice, MulticastGuard, OsKind, Platform,
+    PlatformError, ProcessInfo, ScreenCapture, ScreenLock, SemanticRoot, SnapshotCapability,
+    SocketBuffers, UpdateNotice, UpdateTap,
 };
 
 /// Keepalive of a link: a phone radio sleeps longer between packets.
@@ -414,5 +415,20 @@ impl Platform for AndroidPlatform {
 
     fn remind_access(&self, p: PhonePerm) -> Result<(), PlatformError> {
         phone::remind_access(p)
+    }
+
+    fn screen_lock(&self) -> ScreenLock {
+        capture::screen_lock()
+    }
+
+    fn screen_encoders(&self) -> Vec<Codec> {
+        capture::encoders()
+    }
+
+    fn start_screen_capture(
+        &self,
+        req: &CaptureRequest,
+    ) -> Result<Box<dyn ScreenCapture>, PlatformError> {
+        capture::start(req)
     }
 }
