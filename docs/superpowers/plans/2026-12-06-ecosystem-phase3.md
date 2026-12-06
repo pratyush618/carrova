@@ -332,6 +332,7 @@ Done when 5.1–5.4 are green: `cargo test -p carrova-view`, `just bindings-chec
 ### 6.2 Docs, checklist, gate
 
 - [ ] **Step 1:** `docs/PLAN.md` Ecosystem table (3a implemented), `CLAUDE.md` Status, spec "Spike results"/budgets measured, `tasks/todo.md` "Ecosystem Phase 3a — exit gate" with the spec's 3a hardware lines (view the second computer 10 min on GNOME Wayland; mirror the phone; view the laptop from the phone; lock each sharer → paused; Stop from the bar and GNOME's indicator; banking app on the phone → black; glass-to-glass p50 and 30-min phone mirroring battery recorded).
+- [ ] **Step 1b:** third-party notices: generate a licence list for the desktop build's Rust crates plus libvpx (BSD-3) and ship it with the AppImage/.deb (user accepted MPL-2.0 `env-libvpx-sys`, 2026-12-06). Commit `docs: add third-party notices`.
 - [ ] **Step 2:** `boundary-reviewer` on the branch; fix findings (regression test first).
 - [ ] **Step 3:** `just ci`, `just e2e --link`, `just e2e --screen`, `just e2e-ui`; paste output. Commit `docs: record ecosystem phase 3a`.
 
