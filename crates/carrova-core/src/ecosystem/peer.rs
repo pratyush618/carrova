@@ -200,7 +200,7 @@ impl Peer {
 
     /// Whether this side allows it any feature (only then is it dialled).
     pub(super) fn wanted(&self) -> bool {
-        Feature::PHASE2
+        Feature::PHASE3
             .iter()
             .any(|&f| self.local.get(f) != FeatureState::Off)
     }

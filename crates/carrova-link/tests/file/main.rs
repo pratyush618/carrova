@@ -41,7 +41,7 @@ fn receiver(
     answer: OfferAnswer,
     sink: Box<dyn carrova_link::FileSink>,
 ) -> (Result<PathBuf, LinkError>, Option<FileOffer>, Vec<u64>) {
-    let (kind, stream) = accept_lane(b, &Open, T).unwrap();
+    let (kind, _, stream) = accept_lane(b, &Open, T).unwrap();
     assert_eq!(kind, LaneKind::File);
     let mut shown = None;
     let mut progress = Vec::new();
@@ -326,7 +326,7 @@ fn saved_file_is_success_even_if_ack_is_lost() {
     let (inner, seen) = mem_sink();
     thread::scope(|s| {
         let recv = s.spawn(move || {
-            let (_, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (_, _, stream) = accept_lane(&b, &Open, T).unwrap();
             let sink = Box::new(DropConnOnCommit {
                 inner,
                 conn: Some(b),

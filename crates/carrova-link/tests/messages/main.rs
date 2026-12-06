@@ -44,7 +44,7 @@ fn ask(req: &SmsRequest, reply: &SmsReply) -> (Result<SmsReply, LinkError>, SmsR
     let (a, b) = linked();
     thread::scope(|s| {
         let phone = s.spawn(|| {
-            let (kind, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (kind, _, stream) = accept_lane(&b, &Open, T).unwrap();
             assert_eq!(kind, LaneKind::Messages);
             let SmsIncoming::Request(got, resp) = recv_sms(stream).unwrap() else {
                 panic!("not a request")
@@ -74,7 +74,7 @@ fn page_over_cap_refused() {
     let big = SmsReply::ThreadPage((0..=MESSAGE_PAGE).map(|_| msg("x".into())).collect());
     thread::scope(|s| {
         let phone = s.spawn(|| {
-            let (_, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (_, _, stream) = accept_lane(&b, &Open, T).unwrap();
             let SmsIncoming::Request(_, resp) = recv_sms(stream).unwrap() else {
                 panic!("not a request")
             };
@@ -151,7 +151,7 @@ fn incoming_push_roundtrip() {
     let push = SmsPush::Incoming(msg("secret".into()));
     thread::scope(|s| {
         let rx = s.spawn(|| {
-            let (kind, stream) = accept_lane(&laptop, &Open, T).unwrap();
+            let (kind, _, stream) = accept_lane(&laptop, &Open, T).unwrap();
             assert_eq!(kind, LaneKind::Messages);
             let incoming = recv_sms(stream).unwrap();
             let shown = format!("{incoming:?}");
@@ -173,7 +173,7 @@ fn resync_push_roundtrip() {
     let (phone, laptop) = linked();
     thread::scope(|s| {
         let rx = s.spawn(|| {
-            let (_, stream) = accept_lane(&laptop, &Open, T).unwrap();
+            let (_, _, stream) = accept_lane(&laptop, &Open, T).unwrap();
             let incoming = recv_sms(stream).unwrap();
             let shown = format!("{incoming:?}");
             assert!(!shown.contains("secret"), "{shown}");
@@ -194,7 +194,7 @@ fn stored_push_roundtrip() {
     let (phone, laptop) = linked();
     thread::scope(|s| {
         let rx = s.spawn(|| {
-            let (_, stream) = accept_lane(&laptop, &Open, T).unwrap();
+            let (_, _, stream) = accept_lane(&laptop, &Open, T).unwrap();
             let incoming = recv_sms(stream).unwrap();
             let shown = format!("{incoming:?}");
             assert!(!shown.contains("secret"), "{shown}");
@@ -241,7 +241,7 @@ fn hostile_phone(req: &SmsRequest, reply: &SmsReply) -> Result<SmsReply, LinkErr
     let (a, b) = linked();
     thread::scope(|s| {
         s.spawn(|| {
-            let (_, mut stream) = accept_lane(&b, &Open, T).unwrap();
+            let (_, _, mut stream) = accept_lane(&b, &Open, T).unwrap();
             let _: Frame = stream.recv(T).unwrap();
             stream.send(reply).unwrap();
             stream.finish().unwrap();
@@ -322,7 +322,7 @@ fn hostile_laptop(frame: &Frame) -> Result<(), LinkError> {
     let (a, b) = linked();
     thread::scope(|s| {
         let phone = s.spawn(|| {
-            let (_, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (_, _, stream) = accept_lane(&b, &Open, T).unwrap();
             recv_sms(stream).map(drop)
         });
         let mut stream = open_lane(&a, LaneKind::Messages).unwrap();
@@ -363,7 +363,7 @@ fn access_push_roundtrip() {
     let (phone, laptop) = linked();
     thread::scope(|s| {
         let rx = s.spawn(|| {
-            let (_, stream) = accept_lane(&laptop, &Open, T).unwrap();
+            let (_, _, stream) = accept_lane(&laptop, &Open, T).unwrap();
             let SmsIncoming::Push(got, ack) = recv_sms(stream).unwrap() else {
                 panic!("not a push")
             };

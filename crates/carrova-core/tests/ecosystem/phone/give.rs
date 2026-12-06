@@ -10,8 +10,9 @@ use carrova_crypto::pairing::KnownSecret;
 use carrova_link::{
     ActionResult, AppEntry, CallCommand, CallIncoming, CallReply, Feature, FeatureState, Incoming,
     LaneGate, LaneKind, LinkError, NotifyAction, NotifyMsg, PolicyDoc, PolicyUpdate, RefuseReason,
-    SmsIncoming, SmsPush, SmsReply, SmsRequest, accept_lane, call_command, list_apps, open_lane,
-    recv_calls, recv_notify, recv_policy, recv_sms, request_sms, send_action, send_policy,
+    SessionId, SmsIncoming, SmsPush, SmsReply, SmsRequest, accept_lane, call_command, list_apps,
+    open_lane, recv_calls, recv_notify, recv_policy, recv_sms, request_sms, send_action,
+    send_policy,
 };
 use carrova_platform::phone::{
     CallState, Contact, Note, PermState, PhoneEvent, PhonePerm, SendOutcome, Sim, SmsMessage,
@@ -54,7 +55,7 @@ impl Laptop {
 struct Open;
 
 impl LaneGate for Open {
-    fn admit(&self, _: LaneKind) -> Result<(), RefuseReason> {
+    fn admit(&self, _: LaneKind, _: Option<SessionId>) -> Result<(), RefuseReason> {
         Ok(())
     }
 }
@@ -81,7 +82,7 @@ fn link(
     let hold = Arc::new(Mutex::new(()));
     let (c, g, h) = (Arc::clone(&conn), Arc::clone(&got), Arc::clone(&hold));
     thread::spawn(move || {
-        while let Ok((kind, stream)) = accept_lane(&c, &Open, T) {
+        while let Ok((kind, _, stream)) = accept_lane(&c, &Open, T) {
             let _held = h.lock().unwrap();
             let item = match kind {
                 LaneKind::Policy => {

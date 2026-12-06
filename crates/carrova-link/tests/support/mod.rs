@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use carrova_crypto::identity::{DeviceKey, DevicePublic};
 use carrova_crypto::pairing::{KnownSecret, PairingCode};
-use carrova_link::{LaneGate, LaneKind, RefuseReason};
+use carrova_link::{LaneGate, LaneKind, RefuseReason, SessionId};
 use carrova_platform::OsKind;
 use carrova_transport::{
     ConnectOptions, Connection, KnownPeers, ListenOptions, Listener, PeerInfo, Target, Ticket,
@@ -19,7 +19,7 @@ use carrova_transport::{
 pub struct Open;
 
 impl LaneGate for Open {
-    fn admit(&self, _: LaneKind) -> Result<(), RefuseReason> {
+    fn admit(&self, _: LaneKind, _: Option<SessionId>) -> Result<(), RefuseReason> {
         Ok(())
     }
 }

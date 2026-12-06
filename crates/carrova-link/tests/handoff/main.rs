@@ -24,7 +24,7 @@ fn exchange(
     let (a, b) = linked();
     thread::scope(|s| {
         let server = s.spawn(|| {
-            let (kind, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (kind, _, stream) = accept_lane(&b, &Open, T).unwrap();
             assert_eq!(kind, LaneKind::Handoff);
             recv_handoff(stream, &mut |_| answer)
         });
@@ -115,7 +115,7 @@ fn receiver_refuses_a_hostile_url_the_sender_never_checked() {
     let (a, b) = linked();
     thread::scope(|s| {
         let server =
-            s.spawn(|| recv_handoff(accept_lane(&b, &Open, T).unwrap().1, &mut |_| ACCEPT));
+            s.spawn(|| recv_handoff(accept_lane(&b, &Open, T).unwrap().2, &mut |_| ACCEPT));
         let mut stream = carrova_link::open_lane(&a, LaneKind::Handoff).unwrap();
         stream
             .send(&Handoff::Url("javascript:alert(1)".into()))

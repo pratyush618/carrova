@@ -11,8 +11,8 @@ use std::time::Duration;
 use carrova_crypto::identity::DeviceId;
 use carrova_link::{
     ClipItem, Feature, FeatureState, FileOffer, LaneGate, LaneKind, LinkError, OfferAnswer,
-    PolicyUpdate, ReceivedHandoff, RefuseReason, RingMsg, accept_lane, open_lane, receive_file,
-    recv_clip, recv_handoff, recv_policy, recv_ring, send_policy, serve_ping,
+    PolicyUpdate, ReceivedHandoff, RefuseReason, RingMsg, SessionId, accept_lane, open_lane,
+    receive_file, recv_clip, recv_handoff, recv_policy, recv_ring, send_policy, serve_ping,
 };
 use carrova_platform::{ClipContent, ClipKind, PlatformError};
 use carrova_transport::{Connection, ProtocolViolation, Stream, TransportError};
@@ -115,7 +115,11 @@ impl Gate<'_> {
 }
 
 impl LaneGate for Gate<'_> {
-    fn admit(&self, kind: LaneKind) -> std::result::Result<(), RefuseReason> {
+    fn admit(
+        &self,
+        kind: LaneKind,
+        _session: Option<SessionId>,
+    ) -> std::result::Result<(), RefuseReason> {
         let off = |f| self.local(f) == FeatureState::Off;
         let refused = match kind {
             LaneKind::Policy | LaneKind::Ping => false,
@@ -127,6 +131,8 @@ impl LaneGate for Gate<'_> {
             LaneKind::Notify => off(Feature::Notifications),
             LaneKind::Messages => off(Feature::Messages),
             LaneKind::Calls => off(Feature::Calls),
+            // No screen sessions yet: refused until they are served.
+            LaneKind::Screen | LaneKind::Video | LaneKind::Input => true,
         };
         if refused {
             Err(RefuseReason::NotAllowed)
@@ -157,7 +163,7 @@ pub(super) fn serve(
     let gate = Gate { shared, device };
     loop {
         match accept_lane(conn, &gate, LANE_WAIT) {
-            Ok((kind, stream)) => {
+            Ok((kind, _session, stream)) => {
                 let lane = Lane {
                     shared: Arc::clone(shared),
                     device,
@@ -218,6 +224,8 @@ impl Lane {
             LaneKind::Calls => {
                 give::serve_calls(&self.shared, self.device, self.generation, stream)
             }
+            // The gate refuses these, so none arrives here.
+            LaneKind::Screen | LaneKind::Video | LaneKind::Input => return,
         };
         if let Err(e) = served {
             tracing::debug!(lane = ?kind, error = %e, "lane failed");

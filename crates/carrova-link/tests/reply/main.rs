@@ -16,7 +16,7 @@ fn request_gets_the_servers_reply() {
     let (a, b) = linked();
     thread::scope(|s| {
         let server = s.spawn(|| {
-            let (kind, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (kind, _, stream) = accept_lane(&b, &Open, T).unwrap();
             assert_eq!(kind, LaneKind::Ping);
             let (asked, pending) = serve::<u32>(stream).unwrap();
             pending
@@ -35,7 +35,7 @@ fn ack_answers_a_one_way_frame() {
     let (a, b) = linked();
     thread::scope(|s| {
         let server = s.spawn(|| {
-            let (_, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (_, _, stream) = accept_lane(&b, &Open, T).unwrap();
             let (pushed, pending) = serve::<u32>(stream).unwrap();
             pending.ack().unwrap();
             pushed

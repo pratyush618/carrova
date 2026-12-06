@@ -27,7 +27,10 @@ pub use file::{
     ANSWER_TIMEOUT, FileOffer, FileSink, OfferAnswer, ReadSeek, offer_file, receive_file,
 };
 pub use handoff::{Handoff, ReceivedHandoff, SafeUrl, check_url, recv_handoff, send_handoff};
-pub use lane::{LaneGate, LaneKind, LaneOpen, LaneReply, RefuseReason, accept_lane, open_lane};
+pub use lane::{
+    LaneGate, LaneKind, LaneOpen, LaneReply, RefuseReason, SessionId, accept_lane, open_lane,
+    open_lane_for,
+};
 pub use messages::{
     MAX_SIMS, MAX_SMS_TEXT, MESSAGE_PAGE, SmsIncoming, SmsPush, SmsReply, SmsRequest, THREAD_PAGE,
     check_sms_reply, push_sms, recv_sms, request_sms,
@@ -40,7 +43,8 @@ pub use notify::{
 };
 pub use ping::{ping, serve_ping};
 pub use policy::{
-    Feature, FeatureState, Group, PolicyDoc, PolicyUpdate, allowed, recv_policy, send_policy,
+    Feature, FeatureState, Group, PolicyDoc, PolicyUpdate, allowed, effective,
+    new_computer_defaults, recv_policy, send_policy,
 };
 pub use reply::{Pending, Responder, request, serve};
 pub use ring::{RING_SECONDS, RingMsg, recv_ring, send_ring};

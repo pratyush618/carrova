@@ -50,14 +50,12 @@ pub struct FeatureRowView {
 pub fn feature_rows(local: &PolicyDoc, remote: Option<&PolicyDoc>) -> Vec<FeatureRowView> {
     ROW_ORDER
         .into_iter()
-        .filter_map(|feature| {
-            Some(FeatureRowView {
-                feature,
-                group: feature.group()?,
-                local: local.get(feature),
-                remote: remote.map(|r| r.get(feature)),
-                effective: remote.map_or(FeatureState::Off, |r| allowed(local, r, feature)),
-            })
+        .map(|feature| FeatureRowView {
+            feature,
+            group: feature.group(),
+            local: local.get(feature),
+            remote: remote.map(|r| r.get(feature)),
+            effective: remote.map_or(FeatureState::Off, |r| allowed(local, r, feature)),
         })
         .collect()
 }

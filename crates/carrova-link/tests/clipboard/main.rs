@@ -26,7 +26,7 @@ fn roundtrip(item: &ClipItem) -> ClipItem {
     let (a, b) = linked();
     thread::scope(|s| {
         let server = s.spawn(|| {
-            let (kind, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (kind, _, stream) = accept_lane(&b, &Open, T).unwrap();
             assert_eq!(kind, LaneKind::Clipboard);
             recv_clip(stream).unwrap()
         });
@@ -39,7 +39,7 @@ fn roundtrip(item: &ClipItem) -> ClipItem {
 fn raw(header: &RawHeader, payload: &[u8]) -> Result<ClipItem, LinkError> {
     let (a, b) = linked();
     thread::scope(|s| {
-        let server = s.spawn(|| recv_clip(accept_lane(&b, &Open, T).unwrap().1));
+        let server = s.spawn(|| recv_clip(accept_lane(&b, &Open, T).unwrap().2));
         let mut stream = open_lane(&a, LaneKind::Clipboard).unwrap();
         stream.send(header).unwrap();
         stream.write_all(payload, T).unwrap();

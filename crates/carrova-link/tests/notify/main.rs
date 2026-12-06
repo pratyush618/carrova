@@ -46,7 +46,7 @@ where
     let (a, b) = linked();
     thread::scope(|s| {
         let server = s.spawn(|| {
-            let (kind, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (kind, _, stream) = accept_lane(&b, &Open, T).unwrap();
             assert_eq!(kind, LaneKind::Notify);
             match recv_notify(stream)? {
                 Incoming::Msg(m, ack) => {
@@ -98,7 +98,7 @@ fn message_is_acked_with_unit() {
     let (a, b) = linked();
     thread::scope(|s| {
         s.spawn(|| {
-            let (_, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (_, _, stream) = accept_lane(&b, &Open, T).unwrap();
             let Incoming::Msg(_, ack) = recv_notify(stream).unwrap() else {
                 panic!("expected a message")
             };
@@ -114,7 +114,7 @@ fn message_unacknowledged_until_the_receiver_acks() {
     let (a, b) = linked();
     thread::scope(|s| {
         s.spawn(|| {
-            let (_, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (_, _, stream) = accept_lane(&b, &Open, T).unwrap();
             drop(recv_notify(stream).unwrap());
         });
         let sent = send_notify(&a, &NotifyMsg::Removed { key: "k".into() });
@@ -318,7 +318,7 @@ fn receiver_refuses_long_keys() {
         let (a, b) = linked();
         thread::scope(|s| {
             let server = s.spawn(|| {
-                let (_, stream) = accept_lane(&b, &Open, T).unwrap();
+                let (_, _, stream) = accept_lane(&b, &Open, T).unwrap();
                 recv_notify(stream)
             });
             let mut stream = open_lane(&a, LaneKind::Notify).unwrap();
@@ -369,7 +369,7 @@ fn reply_result_roundtrip() {
     };
     let result = thread::scope(|s| {
         let server = s.spawn(|| {
-            let (_, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (_, _, stream) = accept_lane(&b, &Open, T).unwrap();
             match recv_notify(stream).unwrap() {
                 Incoming::Action(got, responder) => {
                     assert_eq!(got, action);
@@ -396,7 +396,7 @@ fn oversize_reply_refused_on_receive() {
     let (a, b) = linked();
     thread::scope(|s| {
         let server = s.spawn(|| {
-            let (_, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (_, _, stream) = accept_lane(&b, &Open, T).unwrap();
             recv_notify(stream)
         });
         let mut stream = open_lane(&a, LaneKind::Notify).unwrap();
@@ -432,7 +432,7 @@ fn act(action: &NotifyAction, result: ActionResult) -> (ActionResult, NotifyActi
     let (a, b) = linked();
     thread::scope(|s| {
         let server = s.spawn(|| {
-            let (_, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (_, _, stream) = accept_lane(&b, &Open, T).unwrap();
             let Incoming::Action(got, responder) = recv_notify(stream).unwrap() else {
                 panic!("expected an action")
             };
@@ -464,7 +464,7 @@ fn apps_reply(apps: &[AppEntry]) -> Result<Vec<AppEntry>, LinkError> {
     let (a, b) = linked();
     thread::scope(|s| {
         s.spawn(|| {
-            let (_, stream) = accept_lane(&b, &Open, T).unwrap();
+            let (_, _, stream) = accept_lane(&b, &Open, T).unwrap();
             let Incoming::ListApps(responder) = recv_notify(stream).unwrap() else {
                 panic!("expected a list request")
             };
