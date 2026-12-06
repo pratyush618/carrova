@@ -21,6 +21,24 @@ const OPEN_TIMEOUT: Duration = Duration::from_secs(3);
 /// How long a lane protocol waits for the peer's next frame or bytes.
 pub(crate) const FRAME_TIMEOUT: Duration = Duration::from_secs(30);
 
+/// Send priority of `Input` lanes: remote input goes first.
+pub const PRIORITY_INPUT: i32 = 3;
+/// Send priority of `Screen` lanes: session control beats video.
+pub const PRIORITY_SCREEN: i32 = 2;
+/// Send priority of `Video` lanes: frames beat bulk lanes (files), which
+/// keep the default 0.
+pub const PRIORITY_VIDEO: i32 = 1;
+
+/// The send priority both ends give a lane of `kind`.
+const fn priority(kind: LaneKind) -> i32 {
+    match kind {
+        LaneKind::Input => PRIORITY_INPUT,
+        LaneKind::Screen => PRIORITY_SCREEN,
+        LaneKind::Video => PRIORITY_VIDEO,
+        _ => 0,
+    }
+}
+
 /// What a lane carries.
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum LaneKind {
@@ -167,6 +185,7 @@ fn open(
     session: Option<SessionId>,
 ) -> Result<Stream, LinkError> {
     let mut stream = conn.open_stream()?;
+    stream.set_priority(priority(kind))?;
     stream.send(&LaneOpen {
         kind,
         version: LANE_VERSION,
@@ -198,6 +217,7 @@ pub fn accept_lane(
         .and_then(|(kind, session)| gate.admit(kind, session).map(|()| (kind, session)));
     match verdict {
         Ok((kind, session)) => {
+            stream.set_priority(priority(kind))?;
             stream.send(&LaneReply::Accepted)?;
             Ok((kind, session, stream))
         }

@@ -30,8 +30,8 @@ pub use file::{
 };
 pub use handoff::{Handoff, ReceivedHandoff, SafeUrl, check_url, recv_handoff, send_handoff};
 pub use lane::{
-    LaneGate, LaneKind, LaneOpen, LaneReply, RefuseReason, SessionId, accept_lane, open_lane,
-    open_lane_for,
+    LaneGate, LaneKind, LaneOpen, LaneReply, PRIORITY_INPUT, PRIORITY_SCREEN, PRIORITY_VIDEO,
+    RefuseReason, SessionId, accept_lane, open_lane, open_lane_for,
 };
 pub use messages::{
     MAX_SIMS, MAX_SMS_TEXT, MESSAGE_PAGE, SmsIncoming, SmsPush, SmsReply, SmsRequest, THREAD_PAGE,

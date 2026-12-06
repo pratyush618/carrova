@@ -9,8 +9,8 @@ use std::sync::Mutex;
 use std::thread;
 
 use carrova_link::{
-    LaneGate, LaneKind, LaneReply, LinkError, RefuseReason, SessionId, accept_lane, open_lane,
-    open_lane_for, ping, serve_ping,
+    LaneGate, LaneKind, LaneReply, LinkError, PRIORITY_INPUT, PRIORITY_SCREEN, PRIORITY_VIDEO,
+    RefuseReason, SessionId, accept_lane, open_lane, open_lane_for, ping, serve_ping,
 };
 use serde::Serialize;
 use support::{Open, T, linked};
@@ -83,6 +83,31 @@ fn new_lane_kinds_roundtrip() {
             assert_eq!(server.join().unwrap(), kind);
         });
     }
+}
+
+/// Both ends of a lane send at its kind's priority: input first, then
+/// session control, then video, then everything else.
+#[test]
+fn lane_priority_follows_kind() {
+    let (a, b) = linked();
+    let session = SessionId([1; 16]);
+    for (kind, priority) in [
+        (LaneKind::Input, PRIORITY_INPUT),
+        (LaneKind::Screen, PRIORITY_SCREEN),
+        (LaneKind::Video, PRIORITY_VIDEO),
+        (LaneKind::File, 0),
+        (LaneKind::Clipboard, 0),
+    ] {
+        thread::scope(|s| {
+            let server = s.spawn(|| accept_lane(&b, &Open, T).unwrap().2);
+            let opened = open_lane_for(&a, kind, session).unwrap();
+            let accepted = server.join().unwrap();
+            assert_eq!(opened.priority().unwrap(), priority, "{kind:?}");
+            assert_eq!(accepted.priority().unwrap(), priority, "{kind:?}");
+        });
+    }
+    const { assert!(PRIORITY_INPUT > PRIORITY_SCREEN && PRIORITY_SCREEN > PRIORITY_VIDEO) };
+    const { assert!(PRIORITY_VIDEO > 0) };
 }
 
 #[test]
