@@ -9,13 +9,14 @@ use std::time::{Duration, Instant};
 
 use carrova_crypto::identity::{DevicePublic, Fingerprint};
 use carrova_crypto::pairing::KnownSecret;
-use carrova_link::PolicyDoc;
+use carrova_link::{FeatureState, PolicyDoc, new_computer_defaults};
 use carrova_platform::{OsKind, Platform};
 use carrova_transport::{
     ConnectOptions, ListenOptions, Listener, PAIR_CONFIRM_TIMEOUT, PairedPeer, PeerInfo, Ticket,
     pair_only,
 };
 
+use super::screen::{self, ScreenSettings};
 use super::{PairInvite, PolicyStore};
 use crate::cancel::Cancel;
 use crate::devices::{DeviceRecord, KnownDevices};
@@ -233,7 +234,7 @@ fn store(platform: &dyn Platform, peer: &PairedPeer) -> Result<Stored> {
     };
     let policy = match peer.os {
         OsKind::Android => PolicyDoc::phone_defaults(),
-        _ => PolicyDoc::computer_defaults(),
+        _ => new_computer_defaults(new_links(platform)),
     };
     let written = PolicyStore::open(platform)
         .and_then(|policies| policies.put_if_absent(platform, &public, &policy));
@@ -242,6 +243,17 @@ fn store(platform: &dyn Platform, peer: &PairedPeer) -> Result<Stored> {
         return Err(e);
     }
     Ok(stored)
+}
+
+/// The `screen` setting a new computer starts with (Settings › Screen
+/// "Newly linked devices"; the default if unreadable).
+fn new_links(platform: &dyn Platform) -> FeatureState {
+    screen::load(platform)
+        .unwrap_or_else(|e| {
+            tracing::warn!(error = %e, "screen settings unreadable; using the defaults");
+            ScreenSettings::default()
+        })
+        .new_links
 }
 
 #[cfg(test)]

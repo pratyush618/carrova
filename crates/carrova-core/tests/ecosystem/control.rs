@@ -490,6 +490,29 @@ fn clip_settings_round_trip_through_a_client() {
 }
 
 #[test]
+fn screen_settings_round_trip_through_a_client() {
+    use carrova_core::ecosystem::{ScreenSettings, WhoCanAsk};
+    use carrova_link::FeatureState;
+
+    let (low, _high, _) = pair(&PolicyDoc::phone_defaults());
+    if !attachable(&low) {
+        return;
+    }
+    let server = attach_or_start(low.engine.clone()).unwrap();
+    let client = attach_or_start(other_process(&low)).unwrap();
+    assert_eq!(client.screen_settings().unwrap(), ScreenSettings::default());
+
+    let changed = ScreenSettings {
+        who_can_ask: WhoCanAsk::NoOne,
+        new_links: FeatureState::Off,
+    };
+    client.set_screen_settings(changed).unwrap();
+
+    assert_eq!(server.screen_settings().unwrap(), changed);
+    assert_eq!(client.screen_settings().unwrap(), changed);
+}
+
+#[test]
 fn retrying_an_unknown_file_is_refused_through_a_client() {
     let (low, _high, _) = pair(&PolicyDoc::phone_defaults());
     if !attachable(&low) {

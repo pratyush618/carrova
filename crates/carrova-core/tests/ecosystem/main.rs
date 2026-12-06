@@ -14,4 +14,5 @@ mod lan_support;
 mod pair;
 mod phone;
 mod policy;
+mod screen;
 mod supervisor;

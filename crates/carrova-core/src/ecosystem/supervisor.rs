@@ -14,7 +14,7 @@ use carrova_crypto::identity::{DeviceId, DeviceKey};
 use carrova_link::{
     ActionResult, AppEntry, CallCommand, CallReply, Feature, FeatureState, FileOffer, Handoff,
     LinkError, NotifyAction, OfferAnswer, PolicyDoc, RING_SECONDS, ReceivedClip, RingMsg, SmsReply,
-    SmsRequest, allowed, call_command, list_apps, offer_file, request_sms, send_action,
+    SmsRequest, allowed, call_command, effective, list_apps, offer_file, request_sms, send_action,
     send_handoff, send_ring,
 };
 use carrova_platform::phone::Note;
@@ -30,6 +30,7 @@ use super::phone::give::{self, Gives, Job};
 use super::phone::settings::{self, PhoneSettings};
 use super::phone::{calls, mirror};
 use super::retry::Retries;
+use super::screen::{self, ScreenSettings};
 use super::{PolicyStore, dial};
 use crate::cancel::Cancel;
 use crate::devices::KnownDevices;
@@ -52,6 +53,10 @@ pub struct SupervisorConfig {
     pub away_after: Duration,
     /// How long an ask waits for the user's answer.
     pub ask_expiry: Duration,
+    /// Serve screen sessions: only a supervisor whose process shows the
+    /// sharing indicator (the app) sets it; off (headless `link serve`),
+    /// every screen lane is refused.
+    pub screen_sessions: bool,
 }
 
 impl Default for SupervisorConfig {
@@ -62,6 +67,7 @@ impl Default for SupervisorConfig {
             backoff_max: Duration::from_secs(60),
             away_after: Duration::from_secs(60),
             ask_expiry: Duration::from_secs(60),
+            screen_sessions: false,
         }
     }
 }
@@ -95,6 +101,8 @@ pub(super) struct Shared {
     pub(super) clips: Mutex<Clips>,
     /// The user's settings for showing a linked phone here.
     phone: Mutex<PhoneSettings>,
+    /// The user's screen settings.
+    screen: Mutex<ScreenSettings>,
     /// The phone forwarder's queue ([`give::run`]).
     pub(super) give: Sender<Job>,
     /// Fires on [`Supervisor::stop`]: every thread and connection ends.
@@ -196,14 +204,20 @@ impl Shared {
             .ok_or(CoreError::UnknownDevice)?;
         let link = peer.link.as_ref().ok_or(CoreError::NotLinked)?;
         if let Some(f) = feature {
-            let off = PolicyDoc::computer_defaults();
-            let remote = link.remote.as_ref().unwrap_or(&off);
-            if allowed(&peer.local, remote, f) == FeatureState::Off {
-                return Err(CoreError::FeatureOff(f));
-            }
+            check_feature(&peer.local, link.remote.as_ref(), f)?;
         }
         Ok((Arc::clone(&link.conn), link.generation))
     }
+}
+
+/// `Ok` if this side may use `feature` toward a device whose policy is
+/// `remote` (not heard yet: all off), as [`effective`] decides.
+fn check_feature(local: &PolicyDoc, remote: Option<&PolicyDoc>, feature: Feature) -> Result<()> {
+    let off = PolicyDoc::computer_defaults();
+    if effective(local, remote.unwrap_or(&off), feature) == FeatureState::Off {
+        return Err(CoreError::FeatureOff(feature));
+    }
+    Ok(())
 }
 
 /// The running supervisor. [`Supervisor::stop`] (or drop) ends its links.
@@ -262,6 +276,10 @@ impl Supervisor {
             phone: Mutex::new(settings::load(&*platform).unwrap_or_else(|e| {
                 tracing::warn!(error = %e, "phone settings unreadable; using the defaults");
                 PhoneSettings::default()
+            })),
+            screen: Mutex::new(screen::load(&*platform).unwrap_or_else(|e| {
+                tracing::warn!(error = %e, "screen settings unreadable; using the defaults");
+                ScreenSettings::default()
             })),
             give,
             stop: Cancel::default(),
@@ -483,6 +501,32 @@ impl Supervisor {
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
         settings::save(&**self.shared.platform(), &settings)?;
+        *current = settings;
+        Ok(())
+    }
+
+    /// The user's screen settings.
+    #[must_use]
+    pub fn screen_settings(&self) -> ScreenSettings {
+        *self
+            .shared
+            .screen
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Save `settings` and apply them from now on.
+    ///
+    /// # Errors
+    ///
+    /// The settings could not be written.
+    pub fn set_screen_settings(&self, settings: ScreenSettings) -> Result<()> {
+        let mut current = self
+            .shared
+            .screen
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        screen::save(&**self.shared.platform(), &settings)?;
         *current = settings;
         Ok(())
     }
@@ -761,3 +805,7 @@ fn accepted(answer: OfferAnswer) -> Result<()> {
 pub(super) fn spawn(name: &str, f: impl FnOnce() + Send + 'static) -> Result<JoinHandle<()>> {
     Ok(thread::Builder::new().name(name.to_owned()).spawn(f)?)
 }
+
+#[cfg(test)]
+#[path = "../../tests/ecosystem/supervisor/unit.rs"]
+mod tests;

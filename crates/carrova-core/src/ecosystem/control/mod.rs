@@ -36,7 +36,7 @@ pub use wire::{ControlError, ControlRequest, ControlResponse, MAX_CONTROL_MESSAG
 use super::Supervisor;
 use super::{
     Answer, AskId, ClipSettings, HandoffItem, LinkedPeer, PeerSource, PhoneSettings,
-    PresenceSource, SupervisorConfig,
+    PresenceSource, ScreenSettings, SupervisorConfig,
 };
 use crate::engine::Engine;
 use crate::error::Result;
@@ -295,6 +295,27 @@ impl SupervisorHandle {
     /// As [`Supervisor::set_phone_settings`], or the control socket failed.
     pub fn set_phone_settings(&self, settings: PhoneSettings) -> Result<()> {
         self.done(ControlRequest::SetPhoneSettings(settings))
+    }
+
+    /// [`Supervisor::screen_settings`].
+    ///
+    /// # Errors
+    ///
+    /// The control socket failed.
+    pub fn screen_settings(&self) -> Result<ScreenSettings> {
+        match self.send(ControlRequest::ScreenSettings)? {
+            ControlResponse::ScreenSettings(settings) => Ok(settings),
+            _ => Err(ControlError::Unexpected.into()),
+        }
+    }
+
+    /// [`Supervisor::set_screen_settings`].
+    ///
+    /// # Errors
+    ///
+    /// As [`Supervisor::set_screen_settings`], or the control socket failed.
+    pub fn set_screen_settings(&self, settings: ScreenSettings) -> Result<()> {
+        self.done(ControlRequest::SetScreenSettings(settings))
     }
 
     /// [`Supervisor::phone_apps`].

@@ -131,8 +131,14 @@ impl LaneGate for Gate<'_> {
             LaneKind::Notify => off(Feature::Notifications),
             LaneKind::Messages => off(Feature::Messages),
             LaneKind::Calls => off(Feature::Calls),
-            // No screen sessions yet: refused until they are served.
-            LaneKind::Screen | LaneKind::Video | LaneKind::Input => true,
+            // Session control: only where an indicator can show, and to
+            // a device that may see (or push to) this one.
+            LaneKind::Screen => {
+                !self.shared.config.screen_sessions || (off(Feature::Screen) && off(Feature::Input))
+            }
+            // Bound to a live session (none yet: sessions come with their
+            // requests); `Input` waits for control.
+            LaneKind::Video | LaneKind::Input => true,
         };
         if refused {
             Err(RefuseReason::NotAllowed)
@@ -224,7 +230,9 @@ impl Lane {
             LaneKind::Calls => {
                 give::serve_calls(&self.shared, self.device, self.generation, stream)
             }
-            // The gate refuses these, so none arrives here.
+            // No sessions are served yet: an admitted `Screen` lane is
+            // dropped, which the requester reads as the lane ending. The
+            // gate refuses the others.
             LaneKind::Screen | LaneKind::Video | LaneKind::Input => return,
         };
         if let Err(e) = served {
