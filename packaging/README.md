@@ -13,7 +13,16 @@ all built by the Tauri bundler from `apps/desktop`. Flathub repackages the `.deb
 | Flathub manifest + AppStream metainfo | `packaging/flatpak/` |
 | Release-only overlay (embeds the recipe bundle) | `apps/desktop/src-tauri/tauri.release.conf.json` |
 | Desktop entry template (`Categories=Utility;System;`) | `packaging/linux/carrova.desktop` |
+| Third-party notices (shipped as an app resource) | `THIRD_PARTY_NOTICES.md`, from `cargo xtask notices` + `packaging/notices/` |
 | CI release | `.github/workflows/release.yml` (`v*` tags) |
+
+`THIRD_PARTY_NOTICES.md` (repo root) lists every Rust crate in the desktop
+app's Linux build with its licence texts, plus the statically linked C
+libraries (libvpx) from the hand-maintained `packaging/notices/`. It ships
+inside the AppImage and .deb as a bundle resource (beside the recipe
+bundle). Run `just notices` after changing dependencies or
+`packaging/notices/`; `just notices-check` (part of `just ci`) fails while it
+is stale.
 
 The recipe bundle is embedded only by the release overlay because
 `tauri-build` checks resource paths on every build: debug builds, `clippy`
