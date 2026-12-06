@@ -26,5 +26,6 @@ export const errors = {
   peer_too_old: 'Update Carrova on the other device to share screens',
   screen_unavailable: "Screen sharing isn't available with this device",
   screen_ended: 'That screen session already ended',
+  screen_denied: 'Screen sharing was cancelled on this device',
   internal: 'Something went wrong',
 } as const;

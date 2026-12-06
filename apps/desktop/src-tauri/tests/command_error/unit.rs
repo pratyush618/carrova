@@ -49,6 +49,11 @@ fn screen_refusals_take_their_own_codes() {
         (CoreError::PeerTooOld, ErrorCode::PeerTooOld),
         (CoreError::ScreenUnavailable, ErrorCode::ScreenUnavailable),
         (CoreError::ScreenEnded, ErrorCode::ScreenEnded),
+        // The user cancelled the OS capture prompt (portal, MediaProjection).
+        (
+            CoreError::Platform(PlatformError::Denied),
+            ErrorCode::ScreenDenied,
+        ),
     ] {
         let text = error.to_string();
         let mapped = CommandError::from(error);

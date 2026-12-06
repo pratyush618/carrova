@@ -39,6 +39,7 @@ const ERROR_CODES: Readonly<Record<ErrorCode, true>> = {
   peer_too_old: true,
   screen_unavailable: true,
   screen_ended: true,
+  screen_denied: true,
   internal: true,
 };
 

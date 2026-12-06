@@ -163,9 +163,11 @@ impl From<CoreError> for CommandError {
 }
 
 /// The screen-session refusals the UI words itself (busy, an old peer,
-/// unavailable, already ended): finer than their engine class.
+/// unavailable, already ended, the OS capture prompt refused): finer than
+/// their engine class.
 const fn screen_code(error: &CoreError) -> Option<ErrorCode> {
     match error {
+        CoreError::Platform(PlatformError::Denied) => Some(ErrorCode::ScreenDenied),
         CoreError::ScreenBusy => Some(ErrorCode::ScreenBusy),
         CoreError::PeerTooOld => Some(ErrorCode::PeerTooOld),
         CoreError::ScreenUnavailable => Some(ErrorCode::ScreenUnavailable),

@@ -384,7 +384,10 @@ export interface CarrovaPort {
    * `cancelled` (`screenStop` while asking) or `network`.
    */
   screenView(device: string): Promise<ScreenSessionId>;
-  /** Ask to show this screen on `device` (its user is always asked); as `screenView`. */
+  /**
+   * Ask to show this screen on `device` (its user is always asked); as `screenView`, or
+   * `screen_denied` when this device's user cancels the OS capture prompt.
+   */
   screenShare(device: string): Promise<ScreenSessionId>;
   /** End session `id`, or withdraw its request; rejects with `screen_ended` once it ended. */
   screenStop(id: ScreenSessionId): Promise<void>;

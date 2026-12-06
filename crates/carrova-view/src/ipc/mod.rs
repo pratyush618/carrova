@@ -200,6 +200,8 @@ pub enum ErrorCode {
     ScreenUnavailable,
     /// The screen session already ended.
     ScreenEnded,
+    /// This device's user refused the OS screen-capture prompt.
+    ScreenDenied,
     /// Anything else.
     Internal,
 }
