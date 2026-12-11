@@ -178,7 +178,7 @@ impl Plugin {
     ///
     /// The call gets the manifest's per-file fuel, at most what is left of
     /// `budget` (the plugin's allowance for the whole restore); what it
-    /// uses is taken off `budget`.
+    /// uses (all of it when it runs out) is taken off `budget`.
     pub fn transform(
         &self,
         platform: &dyn Platform,
@@ -243,7 +243,13 @@ impl Plugin {
         let fuel = self.manifest.limits.fuel.min(budget.fuel);
         let mut store = self.store(Some(platform), fuel, budget)?;
         let result = self.call(&mut store, entry, ctx, rel_path, bytes);
-        let used = fuel - store.get_fuel().unwrap_or(0);
+        // wasmi leaves fuel over when the next block costs more than what is
+        // left; a call that ran out has still spent its allowance.
+        let left = match result {
+            Err(PluginError::OutOfFuel) => 0,
+            _ => store.get_fuel().unwrap_or(0),
+        };
+        let used = fuel - left;
         store.data_mut().budget.fuel -= used;
         match result {
             Err(PluginError::OutOfFuel) if fuel < self.manifest.limits.fuel => {

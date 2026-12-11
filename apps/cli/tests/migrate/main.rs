@@ -202,9 +202,9 @@ fn export_dry_run_import_rollback() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|s| s["role"] == "import")
-        .expect("import session listed");
-    assert_eq!(import["state"], "done");
+        // The dry run left an import session too, at "planned".
+        .find(|s| s["role"] == "import" && s["state"] == "done")
+        .expect("finished import session listed");
     let id = import["id"].as_str().unwrap().to_owned();
     let shown = dst.ok(&["sessions", "show", &id]);
     assert!(shown.contains(&id), "{shown}");
