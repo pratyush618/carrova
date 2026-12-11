@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test';
 // bundle (→ dist-e2e/) that is the app Tauri embeds plus the in-memory fake
 // port (`?fake=<scenario>`; `pnpm build` leaves the fake out entirely), and a
 // `--mode gallery` bundle that keeps the dev screen gallery.
+// Each preview names its mode too: Vite refuses two previews of one project in
+// the same mode.
 const APP_PORT = 4173;
 const GALLERY_PORT = 4174;
 const url = (port: number): string => `http://localhost:${String(port)}`;
@@ -45,12 +47,12 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `pnpm exec vite preview --outDir dist-e2e --port ${String(APP_PORT)} --strictPort`,
+      command: `pnpm exec vite preview --mode e2e --outDir dist-e2e --port ${String(APP_PORT)} --strictPort`,
       url: url(APP_PORT),
       reuseExistingServer: !process.env['CI'],
     },
     {
-      command: `pnpm exec vite build --mode gallery --outDir dist-gallery --emptyOutDir && pnpm exec vite preview --outDir dist-gallery --port ${String(GALLERY_PORT)} --strictPort`,
+      command: `pnpm exec vite build --mode gallery --outDir dist-gallery --emptyOutDir && pnpm exec vite preview --mode gallery --outDir dist-gallery --port ${String(GALLERY_PORT)} --strictPort`,
       url: url(GALLERY_PORT),
       reuseExistingServer: !process.env['CI'],
       timeout: 120_000,
