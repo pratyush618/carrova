@@ -8,6 +8,10 @@ import { renderApp } from '../../support/app';
 
 const home = () => screen.findByRole('heading', { level: 1, name: 'Good to see you again.' });
 
+/** The remove button of `path`'s row: the row shown while it is measured has none and is replaced. */
+const measured = (picks: HTMLElement, path: string) =>
+  within(picks).findByRole('button', { name: `Remove ${path}` });
+
 /** `port` with a file manager that sends `paths` (as `send_requested`) on `forward`. */
 function fileManager(port: CarrovaPort) {
   const queue: string[][] = [];
@@ -202,8 +206,8 @@ describe('Manual sends from settings and the file manager', () => {
   it('forwarded paths open manual send with picks', async () => {
     await renderApp({ returning: true, scenario: 'forwarded' });
     const picks = await screen.findByRole('list', { name: 'Your picks' });
-    expect(await within(picks).findByText('~/projects/site')).toBeInTheDocument();
-    expect(await within(picks).findByText('~/notes.txt')).toBeInTheDocument();
+    expect(await measured(picks, '~/projects/site')).toBeInTheDocument();
+    expect(await measured(picks, '~/notes.txt')).toBeInTheDocument();
   });
 
   it('adds forwarded paths to an open send, in Manual', async () => {
@@ -216,7 +220,7 @@ describe('Manual sends from settings and the file manager', () => {
     await screen.findByRole('button', { name: 'Get pairing code' });
     files.forward(['/home/ana/notes.txt']);
     const picks = await screen.findByRole('list', { name: 'Your picks' });
-    expect(await within(picks).findByText('~/notes.txt')).toBeInTheDocument();
+    expect(await measured(picks, '~/notes.txt')).toBeInTheDocument();
   });
 
   it('forwarded_paths_refused_while_sending', async () => {
