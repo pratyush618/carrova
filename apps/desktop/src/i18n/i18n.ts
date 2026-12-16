@@ -1,5 +1,6 @@
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { ar } from './ar';
 import { en } from './en';
 import { LANGUAGES } from './languages';
 import { PSEUDO_LOCALE, pseudoLocalize } from './pseudo';
@@ -18,6 +19,7 @@ void i18n.use(initReactI18next).init({
   // shortcut: every catalogue is bundled up front; lazy-load them if many more languages come.
   resources: {
     en: { translation: en },
+    ar: { translation: ar },
     [PSEUDO_LOCALE]: { translation: pseudoLocalize(en) },
   },
   // React escapes output; double-escaping would show entities.
