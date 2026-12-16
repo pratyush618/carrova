@@ -5,6 +5,7 @@ import { en } from './en';
 import { fr } from './fr';
 import { LANGUAGES } from './languages';
 import { PSEUDO_LOCALE, pseudoLocalize } from './pseudo';
+import { ru } from './ru';
 import { zh } from './zh';
 
 /** Locales the app ships. The pseudo-locale exists for layout and coverage testing. */
@@ -24,6 +25,7 @@ void i18n.use(initReactI18next).init({
     ar: { translation: ar },
     zh: { translation: zh },
     fr: { translation: fr },
+    ru: { translation: ru },
     [PSEUDO_LOCALE]: { translation: pseudoLocalize(en) },
   },
   // React escapes output; double-escaping would show entities.
