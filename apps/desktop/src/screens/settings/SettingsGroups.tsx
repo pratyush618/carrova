@@ -1,8 +1,25 @@
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '../../i18n/useFormat';
-import { Button, Icon, LinkRow, Row, Segmented, Toggle, type SegmentOption } from '../../ui';
+import { LANGUAGES, NATIVE_NAME } from '../../i18n/languages';
+import {
+  Button,
+  Icon,
+  LinkRow,
+  Row,
+  Segmented,
+  Select,
+  Toggle,
+  type SegmentOption,
+  type SelectOption,
+} from '../../ui';
 import { Group } from './Group';
-import type { Appearance, MotionChoice, SettingsIntents, SettingsModel } from './model';
+import type {
+  Appearance,
+  LanguageChoice,
+  MotionChoice,
+  SettingsIntents,
+  SettingsModel,
+} from './model';
 import { RecipesRow } from './RecipesRow';
 import { ROW_TITLE } from './sections';
 import './settings.css';
@@ -25,6 +42,10 @@ export function LookGroup({ model, on }: Props) {
     value: v,
     label: t(`settings.device.motions.${v}`),
   }));
+  const languages: SelectOption<LanguageChoice>[] = [
+    { value: 'system', label: t('settings.device.languageSystem') },
+    ...LANGUAGES.map((v) => ({ value: v, label: NATIVE_NAME[v], lang: v })),
+  ];
   return (
     <Group title={t('settings.device.group')}>
       <Row
@@ -48,6 +69,18 @@ export function LookGroup({ model, on }: Props) {
             options={motions}
             value={model.motion}
             onChange={on.onMotion}
+          />
+        }
+      />
+      <Row
+        title={t(ROW_TITLE.language)}
+        sub={t('settings.device.languageSub')}
+        trail={
+          <Select
+            label={t(ROW_TITLE.language)}
+            options={languages}
+            value={model.language}
+            onChange={on.onLanguage}
           />
         }
       />

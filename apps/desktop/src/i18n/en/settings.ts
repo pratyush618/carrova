@@ -8,6 +8,9 @@ export const settings = {
     motion: 'Reduce motion',
     motionSub: 'Code flips, the handshake and the arrival seal go still. Progress still updates.',
     motions: { system: 'Follow system', reduce: 'Always' },
+    language: 'Language',
+    languageSub: 'Follows your system until you pick one',
+    languageSystem: 'System',
   },
   sections: {
     general: 'General',

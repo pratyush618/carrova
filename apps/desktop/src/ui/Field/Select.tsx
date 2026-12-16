@@ -4,6 +4,8 @@ import './Field.css';
 export interface SelectOption<T extends string> {
   readonly value: T;
   readonly label: string;
+  /** Language of `label` when it differs from the page's (e.g. a language's own name). */
+  readonly lang?: string;
 }
 
 export interface SelectProps<T extends string> {
@@ -27,7 +29,7 @@ export function Select<T extends string>({ label, options, value, onChange }: Se
       }}
     >
       {options.map((o) => (
-        <option key={o.value} value={o.value}>
+        <option key={o.value} value={o.value} lang={o.lang}>
           {o.label}
         </option>
       ))}

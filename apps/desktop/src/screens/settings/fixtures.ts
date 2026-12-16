@@ -19,6 +19,7 @@ export const settingsModel: SettingsModel = {
   pausedUntil: null,
   appearance: 'system',
   motion: 'system',
+  language: 'system',
   autoCheckRecipes: true,
   autoCheckApp: true,
   recipes: {

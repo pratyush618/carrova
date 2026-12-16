@@ -286,6 +286,9 @@ export function SettingsRoute({ section }: { readonly section: SettingsSection }
         onMotion: (value) => {
           settings.save({ reduce_motion: value === 'reduce' ? true : null });
         },
+        onLanguage: (value) => {
+          settings.save({ language: value === 'system' ? null : value });
+        },
         onAutoCheckRecipes: (on) => {
           settings.save({ auto_check_recipes: on });
         },
