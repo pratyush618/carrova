@@ -1,0 +1,43 @@
+/** "Apps Carrova knows" catalogue and app detail. */
+export const apps = {
+  show: 'Afficher',
+  filter: { all: 'Toutes', verified: 'Vérifiées', community: 'Communauté' },
+  search: 'Rechercher des applications',
+  searchPlaceholder_one: 'Rechercher parmi {{count}} application',
+  searchPlaceholder_many: 'Rechercher parmi {{count}} applications',
+  searchPlaceholder_other: 'Rechercher parmi {{count}} applications',
+  updated: 'Liste d’applications mise à jour {{day}}. Signature vérifiée.',
+  unsigned:
+    'Impossible de vérifier la signature de la liste. Carrova utilise la liste fournie à l’installation.',
+  communityTitle:
+    'Les applications de la communauté sont testées, mais pas relues par l’équipe Carrova',
+  communityBody: 'Ce ne sont que des données : elles ne peuvent pas exécuter de code.',
+  bundle: {
+    signed: 'Recettes signées',
+    unsigned: 'Recettes non signées',
+    list: 'Liste de recettes {{version}} · {{apps}}',
+    dev: 'Dossier de développement · {{apps}}',
+  },
+  list: 'Applications',
+  items_one: '{{count}} élément transféré',
+  items_many: '{{count}} éléments transférés',
+  items_other: '{{count}} éléments transférés',
+  sensitiveCount_one: '{{count}} sensible',
+  sensitiveCount_many: '{{count}} sensibles',
+  sensitiveCount_other: '{{count}} sensibles',
+  showAll: 'Tout afficher',
+  found: 'Présente sur cet ordinateur',
+  notFound: 'Absente de cet ordinateur',
+  detail: 'Détails de l’application',
+  pick: 'Choisissez une application pour voir ce que Carrova transfère',
+  pickBody: 'Ce qui est transféré, ce qui est exclu, et qui a vérifié la recette.',
+  moves: 'Transféré',
+  startsOff: 'Désactivé par défaut, demandé d’abord',
+  leftOut: 'Exclu',
+  noMatch: 'Aucune application ne correspond à « {{query}} ».',
+  tiers: {
+    verified: 'Relue et signée par l’équipe Carrova.',
+    community: 'Écrite par la communauté, testée, signée.',
+    unverified: 'Chargée depuis un dossier de développement, non signée.',
+  },
+} as const;
