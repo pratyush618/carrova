@@ -36,6 +36,9 @@ pub struct Settings {
     pub theme: Option<Theme>,
     /// Reduced motion override; `None` follows the system.
     pub reduce_motion: Option<bool>,
+    /// Interface language; `None` follows the system.
+    #[serde(default)]
+    pub language: Option<Language>,
     /// Suggestions every new move starts from (each move can change them).
     /// Settings saved before these existed read as the defaults.
     #[serde(default)]
@@ -217,6 +220,25 @@ pub enum Theme {
     Dark,
 }
 
+/// Interface language (the six UN languages).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
+pub enum Language {
+    /// English.
+    En,
+    /// Arabic.
+    Ar,
+    /// Chinese (Simplified).
+    Zh,
+    /// French.
+    Fr,
+    /// Russian.
+    Ru,
+    /// Spanish.
+    Es,
+}
+
 impl Settings {
     /// The settings saved in `platform`'s state directory; the defaults if
     /// none were saved yet.
@@ -285,6 +307,7 @@ impl Default for Settings {
             auto_check_app: true,
             theme: None,
             reduce_motion: None,
+            language: None,
             move_defaults: MoveDefaults::default(),
             start_in_manual: false,
             file_manager_asked: false,

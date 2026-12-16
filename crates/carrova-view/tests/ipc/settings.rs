@@ -9,7 +9,7 @@ use carrova_crypto::identity::DeviceKey;
 use carrova_crypto::pairing::KnownSecret;
 use carrova_platform::fake::FakePlatform;
 use carrova_platform::{OsKind, Platform};
-use carrova_view::ipc::{AlertChannel, NearbySettings, SETTINGS_FILE, Settings};
+use carrova_view::ipc::{AlertChannel, Language, NearbySettings, SETTINGS_FILE, Settings};
 use serde_json::json;
 
 #[test]
@@ -22,6 +22,7 @@ fn old_settings_file_loads_with_new_defaults() {
     });
     let settings: Settings = serde_json::from_value(old).unwrap();
     assert!(!settings.auto_check_app);
+    assert_eq!(settings.language, None);
     assert!(settings.background.keep_running);
     assert!(!settings.background.start_at_login);
     assert!(settings.background.lean);
@@ -100,6 +101,26 @@ fn alert_channel_round_trips_snake_case() {
             serde_json::from_value::<AlertChannel>(value).unwrap(),
             channel
         );
+    }
+}
+
+#[test]
+fn language_round_trips_as_its_code() {
+    for (language, code) in [
+        (Language::En, "en"),
+        (Language::Ar, "ar"),
+        (Language::Zh, "zh"),
+        (Language::Fr, "fr"),
+        (Language::Ru, "ru"),
+        (Language::Es, "es"),
+    ] {
+        let settings = Settings {
+            language: Some(language),
+            ..Settings::default()
+        };
+        let value = serde_json::to_value(&settings).unwrap();
+        assert_eq!(value["language"], json!(code));
+        assert_eq!(serde_json::from_value::<Settings>(value).unwrap(), settings);
     }
 }
 

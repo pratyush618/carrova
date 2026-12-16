@@ -2,6 +2,7 @@
 import type { AlertSettings } from "./AlertSettings";
 import type { AppUpdateSettings } from "./AppUpdateSettings";
 import type { BackgroundSettings } from "./BackgroundSettings";
+import type { Language } from "./Language";
 import type { MoveDefaults } from "./MoveDefaults";
 import type { NearbySettings } from "./NearbySettings";
 import type { Theme } from "./Theme";
@@ -26,6 +27,10 @@ theme: Theme | null,
  * Reduced motion override; `None` follows the system.
  */
 reduce_motion: boolean | null, 
+/**
+ * Interface language; `None` follows the system.
+ */
+language: Language | null, 
 /**
  * Suggestions every new move starts from (each move can change them).
  * Settings saved before these existed read as the defaults.
