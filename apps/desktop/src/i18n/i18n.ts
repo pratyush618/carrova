@@ -2,6 +2,7 @@ import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { ar } from './ar';
 import { en } from './en';
+import { es } from './es';
 import { fr } from './fr';
 import { LANGUAGES } from './languages';
 import { PSEUDO_LOCALE, pseudoLocalize } from './pseudo';
@@ -26,6 +27,7 @@ void i18n.use(initReactI18next).init({
     zh: { translation: zh },
     fr: { translation: fr },
     ru: { translation: ru },
+    es: { translation: es },
     [PSEUDO_LOCALE]: { translation: pseudoLocalize(en) },
   },
   // React escapes output; double-escaping would show entities.
