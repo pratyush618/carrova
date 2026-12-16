@@ -1,0 +1,32 @@
+/** Undo: preview and result. */
+export const undo = {
+  confirm: {
+    title: '撤销本次迁移？',
+    body: '这台电脑将恢复到{{day}} {{time}}时的状态，仅限这些文件。',
+    removes: '删除',
+    newFiles_other: '{{count}} 个新文件',
+    putsBack: '恢复',
+    yourFiles_other: '你的 {{count}} 个文件',
+    changedSince: '之后你更改过的文件',
+    none: '无',
+    leavesAlone: '保持不变',
+    everythingElse: '其他所有内容',
+    keptAside_other: '{{count}} 个，保留为副本',
+    keptAsideSub: '迁移后你编辑过的内容会移到一个文件夹中，绝不删除。',
+    blocked: '无法撤销{{what}}',
+    checking: '正在检查撤销的影响…',
+    keep: '全部保留',
+    go: '撤销迁移',
+  },
+  result: {
+    title: '已撤销。这台电脑已恢复原状。',
+    lede: '已恢复 {{restored}}，已删除 {{removed}}，{{movedAside}} 已移到一个可打开的文件夹中。',
+    titlePartial: '大部分已撤销',
+    ledePartial_other: '{{count}} 个文件无法恢复。',
+    failed_other: '{{count}} 个文件未恢复',
+    failedBody: '{{what}}：{{reason}}。请关闭它后重试。',
+    movedAside: '已移开的文件',
+    working: '正在撤销迁移',
+    workingStatus: '正在放回你的文件。此操作会完成，或安全停止。',
+  },
+} as const;
