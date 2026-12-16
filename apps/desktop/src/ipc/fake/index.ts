@@ -50,6 +50,7 @@ const DEFAULT_SETTINGS: Settings = {
   auto_check_app: true,
   theme: null,
   reduce_motion: null,
+  language: null,
   move_defaults: { conflict_rule: 'replace', retention: 'until_dismissed', include_caches: false },
   start_in_manual: false,
   file_manager_asked: false,

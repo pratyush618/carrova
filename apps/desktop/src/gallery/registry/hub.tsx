@@ -54,6 +54,7 @@ const APPS: Readonly<Record<string, CatalogModel>> = {
 const settingsOn = noops(
   'onAppearance',
   'onMotion',
+  'onLanguage',
   'onAutoCheckRecipes',
   'onAutoCheckApp',
   'onCheckRecipes',

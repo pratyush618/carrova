@@ -1,5 +1,6 @@
 import type { AlertSettings } from '../../bindings/AlertSettings';
 import type { BackgroundSettings } from '../../bindings/BackgroundSettings';
+import type { Language } from '../../bindings/Language';
 import type { NearbySettings } from '../../bindings/NearbySettings';
 import type {
   BridgeError,
@@ -15,6 +16,7 @@ import type { SettingsSection } from './sections';
 
 export type Appearance = 'system' | 'light' | 'dark';
 export type MotionChoice = 'system' | 'reduce';
+export type LanguageChoice = 'system' | Language;
 
 /** How long "Pause all alerts" holds pop-ups back. */
 export type PauseChoice = 'off' | 'hour' | 'tomorrow';
@@ -50,6 +52,7 @@ export interface SettingsModel {
   readonly pausedUntil: Date | null;
   readonly appearance: Appearance;
   readonly motion: MotionChoice;
+  readonly language: LanguageChoice;
   readonly autoCheckRecipes: boolean;
   readonly autoCheckApp: boolean;
   readonly recipes: {
@@ -112,6 +115,7 @@ export interface KnownDevicesIntents {
 export interface SettingsIntents {
   readonly onAppearance: (value: Appearance) => void;
   readonly onMotion: (value: MotionChoice) => void;
+  readonly onLanguage: (value: LanguageChoice) => void;
   readonly onAutoCheckRecipes: (on: boolean) => void;
   readonly onAutoCheckApp: (on: boolean) => void;
   readonly onCheckRecipes: () => void;

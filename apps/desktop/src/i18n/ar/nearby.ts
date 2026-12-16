@@ -1,0 +1,73 @@
+/** The Nearby page, its visibility pill, and remembered devices. */
+export const nearby = {
+  title: 'بالجوار',
+  show: 'عرض الأجهزة القريبة كـ',
+  views: { map: 'خريطة', list: 'قائمة' },
+  me: 'هذا الحاسوب',
+  map: 'الأجهزة القريبة',
+  more_zero: '+{{count}}',
+  more_one: '+{{count}} آخر',
+  more_two: '+{{count}} آخران',
+  more_few: '+{{count}} أخرى',
+  more_many: '+{{count}} أخرى',
+  more_other: '+{{count}} أخرى',
+  // Starts with the chip's visible text, so voice control finds it by what it shows.
+  moreAll: '+{{more}} أخرى: عرض كل الأجهزة ({{total}}) في القائمة',
+  here: 'موجود الآن',
+  away: 'معروف، غير موجود',
+  status: { known: 'معروف', new: 'جديد، يحتاج إلى رمز', away: 'بعيد', linked: 'مرتبط' },
+  new: 'جديد',
+  lastMove: 'آخر نقل {{day}}',
+  noMove: 'لا عمليات نقل بعد',
+  card: {
+    lastMove: 'آخر نقل',
+    moves: 'عمليات النقل المشتركة',
+    key: 'المفتاح',
+    never: 'أبدًا',
+  },
+  actions: {
+    open: 'فتح',
+    sendWithCode: 'الإرسال برمز',
+    sendSetup: 'إرسال الإعداد',
+    wake: 'إيقاظ',
+    forget: 'نسيان',
+  },
+  actionFor: '{{action}}: {{name}}',
+  empty: {
+    title: 'جارٍ البحث عن أجهزة Carrova',
+    body: 'افتح Carrova على الحاسوب الآخر، على الشبكة نفسها. وإن لم يظهر، فالرمز يعمل دائمًا.',
+    action: 'الإرسال برمز',
+  },
+  visibility: {
+    label: 'من يمكنه رؤية هذا الحاسوب',
+    pill: 'مرئي لـ <b>{{who}}</b> باسم <b>{{name}}</b>',
+    pillUnnamed: 'مرئي لـ <b>{{who}}</b>',
+    until: 'حتى {{time}}',
+    who: { nobody: 'لا أحد', known: 'الأجهزة المعروفة', everyone: 'الجميع' },
+    choices: {
+      nobody: { title: 'لا أحد', body: 'لا يمكن لأحد العثور على هذا الحاسوب. والرموز تعمل دائمًا.' },
+      known: {
+        title: 'الأجهزة المعروفة',
+        body: 'فقط الحواسيب التي نقلت معها يمكنها العثور على هذا الحاسوب.',
+      },
+      everyone: {
+        title: 'الجميع لمدة 10 دقائق',
+        body: 'يمكن لأي أحد على هذه الشبكة رؤيتك. وتبقى الأجهزة الجديدة بحاجة إلى رمز.',
+      },
+    },
+    settings: { title: 'إعدادات الأجهزة القريبة', body: 'الأجهزة المعروفة، Wake-on-LAN' },
+  },
+  wake: {
+    sent: 'أُرسل الإيقاظ إلى {{name}}. قد يستغرق ظهوره دقيقة.',
+    no_hint: 'لا يوجد عنوان شبكة محفوظ لـ {{name}}، لذا لا يمكن إيقاظه من هنا.',
+    failed: 'تعذّر إيقاظ {{name}}. حاول مجددًا أو شغّله يدويًا.',
+  },
+  failed: {
+    visibility: 'تعذّر تغيير من يمكنه رؤية هذا الحاسوب. حاول مجددًا.',
+    rename: 'تعذّرت إعادة تسمية الجهاز. حاول مجددًا.',
+    forget: 'تعذّر نسيان الجهاز. حاول مجددًا.',
+    reset: 'تعذّرت إعادة تعيين هوية هذا الحاسوب. لم يتغير شيء. حاول مجددًا.',
+    requests: 'تعذّر تغيير من يمكنه إرسال عمليات النقل إليك. حاول مجددًا.',
+  },
+  remembered: 'تم تذكّر {{name}} ({{fingerprint}})',
+} as const;

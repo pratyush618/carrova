@@ -11,6 +11,7 @@ import type { SettingsSection } from '@/screens/settings/sections';
 const settingsOn = (): SettingsIntents => ({
   onAppearance: vi.fn(),
   onMotion: vi.fn(),
+  onLanguage: vi.fn(),
   onAutoCheckRecipes: vi.fn(),
   onAutoCheckApp: vi.fn(),
   onCheckRecipes: vi.fn(),
@@ -104,6 +105,16 @@ describe('Settings', () => {
     expect(screen.getByText('Use as little as possible in the background')).toBeInTheDocument();
     expect(screen.queryByText('Start sends in Manual mode')).not.toBeInTheDocument();
     expect(screen.queryByText('Bring caches')).not.toBeInTheDocument();
+  });
+
+  it('picks the language from each language named in itself', async () => {
+    const user = userEvent.setup();
+    const on = settingsOn();
+    renderScreen(inSection('general', on));
+    const picker = screen.getByRole('combobox', { name: 'Language' });
+    expect(within(picker).getByRole('option', { name: 'العربية' })).toHaveAttribute('lang', 'ar');
+    await user.selectOptions(picker, 'ru');
+    expect(on.onLanguage).toHaveBeenCalledWith('ru');
   });
 
   it('explains that closing minimises where there is no tray', () => {

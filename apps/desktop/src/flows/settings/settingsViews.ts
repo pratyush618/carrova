@@ -117,6 +117,7 @@ export function settingsModel(s: SettingsSources, now: Date): SettingsModel {
         : null,
     appearance: s.settings.theme ?? 'system',
     motion: s.settings.reduce_motion === true ? 'reduce' : 'system',
+    language: s.settings.language ?? 'system',
     autoCheckRecipes: s.settings.auto_check_recipes,
     autoCheckApp: s.settings.auto_check_app,
     recipes:

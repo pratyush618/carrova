@@ -15,6 +15,7 @@ const SETTINGS: Settings = {
   auto_check_app: true,
   theme: null,
   reduce_motion: null,
+  language: null,
   move_defaults: { conflict_rule: 'replace', retention: 'until_dismissed', include_caches: false },
   start_in_manual: false,
   file_manager_asked: false,
@@ -139,7 +140,7 @@ describe('settings views', () => {
   it('follows the system theme and motion unless the user chose', () => {
     const model = settingsModel(
       {
-        settings: { ...SETTINGS, auto_check_app: false, reduce_motion: true },
+        settings: { ...SETTINGS, auto_check_app: false, reduce_motion: true, language: 'fr' },
         fileManager: null,
         fileManagerFailed: false,
         consent: 'unset',
@@ -162,7 +163,12 @@ describe('settings views', () => {
       },
       new Date(),
     );
-    expect(model).toMatchObject({ appearance: 'system', motion: 'reduce', errorReports: false });
+    expect(model).toMatchObject({
+      appearance: 'system',
+      motion: 'reduce',
+      language: 'fr',
+      errorReports: false,
+    });
     expect(model.update).toEqual({ version: '0.3.0' });
     expect(model.reports).toHaveLength(1);
     expect(model.fileManager).toBeNull();

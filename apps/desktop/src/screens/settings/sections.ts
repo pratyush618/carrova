@@ -19,6 +19,7 @@ export type SettingsSection =
 export const ROW_TITLE = {
   theme: 'settings.device.appearance',
   motion: 'settings.device.motion',
+  language: 'settings.device.language',
   keepRunning: 'settings.background.keepRunning',
   startAtLogin: 'settings.background.startAtLogin',
   lean: 'settings.background.lean',
@@ -81,7 +82,7 @@ export const SECTIONS: readonly SectionDef[] = [
   {
     id: 'general',
     icon: 'settings',
-    rows: ['theme', 'motion', 'keepRunning', 'startAtLogin', 'lean'],
+    rows: ['theme', 'motion', 'language', 'keepRunning', 'startAtLogin', 'lean'],
   },
   {
     id: 'features',

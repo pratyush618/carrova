@@ -31,7 +31,7 @@ pub use recipes::{
 };
 pub use reply::{PickedReply, PlanReply, ScanReply};
 pub use settings::{
-    AlertChannel, AlertSettings, AppUpdateSettings, BackgroundSettings, MoveDefaults,
+    AlertChannel, AlertSettings, AppUpdateSettings, BackgroundSettings, Language, MoveDefaults,
     NearbySettings, SETTINGS_FILE, Settings, SettingsError, Theme,
 };
 
