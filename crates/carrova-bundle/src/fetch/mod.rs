@@ -20,6 +20,7 @@ mod http;
 mod pointer;
 
 pub use dir::DirFetcher;
+pub(crate) use http::tls_config;
 pub use http::{DEFAULT_BASE_URL, HttpConfig, HttpFetcher};
 pub use pointer::{LATEST_POINTER, LatestPointer, POINTER_MAX_SIZE};
 

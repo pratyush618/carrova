@@ -8,6 +8,7 @@ use std::io::{self, Read};
 use std::time::Duration;
 
 use super::{AppUpdateError, FEED_MAX_SIZE, FEED_URL, NetFailure, Release};
+use crate::fetch::tls_config;
 
 /// Hosts a release download may come from, redirects included: GitHub and
 /// its release asset storage.
@@ -174,6 +175,7 @@ pub struct Https(ureq::Agent);
 impl Default for Https {
     fn default() -> Self {
         let agent = ureq::Agent::config_builder()
+            .tls_config(tls_config())
             .https_only(true)
             .max_redirects(0)
             .http_status_as_error(false)

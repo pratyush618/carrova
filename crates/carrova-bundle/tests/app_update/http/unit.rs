@@ -25,3 +25,18 @@ fn ureq_failures_keep_only_their_kind() {
         NetFailure::Connect
     );
 }
+
+/// `ureq` panics on the first HTTPS request of an agent with no crypto provider.
+#[test]
+fn https_requests_have_a_crypto_provider() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("https://{}/", listener.local_addr().unwrap());
+    let server = std::thread::spawn(move || {
+        let mut hello = [0; 1];
+        let (mut stream, _) = listener.accept().unwrap();
+        stream.read_exact(&mut hello).unwrap();
+        hello[0]
+    });
+    assert!(Https::default().get(&url, None).is_err());
+    assert_eq!(server.join().unwrap(), 0x16, "a TLS handshake record");
+}

@@ -19,6 +19,10 @@ use crate::ALPN;
 use crate::error::{ProtocolViolation, Result, TransportError};
 
 /// The crypto provider: ring, default cipher order (AES-128-GCM first).
+#[expect(
+    deprecated,
+    reason = "ring has no post-quantum key exchange; aws-lc is not used"
+)]
 fn provider() -> Arc<CryptoProvider> {
     Arc::new(rustls::crypto::ring::default_provider())
 }
