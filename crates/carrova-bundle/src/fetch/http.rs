@@ -135,3 +135,7 @@ impl Fetcher for HttpFetcher {
         self.release
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/fetch/http/unit.rs"]
+mod tests;

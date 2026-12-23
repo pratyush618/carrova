@@ -1,5 +1,5 @@
 use std::fs;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::thread;
@@ -99,20 +99,4 @@ fn plain_http_is_refused_by_default() {
     let err = HttpFetcher::new(&HttpConfig::new("http://example.invalid/x")).unwrap_err();
     assert!(matches!(err, FetchError::Config(_)), "{err}");
     HttpFetcher::new(&HttpConfig::new("https://example.invalid/x")).unwrap();
-}
-
-/// `ureq` panics on the first HTTPS request of an agent with no crypto provider.
-#[test]
-fn https_fetches_have_a_crypto_provider() {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let base = format!("https://{}/", listener.local_addr().unwrap());
-    let server = thread::spawn(move || {
-        let mut hello = [0; 1];
-        let (mut stream, _) = listener.accept().unwrap();
-        stream.read_exact(&mut hello).unwrap();
-        hello[0]
-    });
-    let fetcher = HttpFetcher::new(&HttpConfig::new(base)).unwrap();
-    assert!(fetcher.get(&Asset::Index, 1024).is_err());
-    assert_eq!(server.join().unwrap(), 0x16, "a TLS handshake record");
 }
