@@ -37,8 +37,8 @@ mountLegal(
     <ul>
       <li>
         <strong>GDPR and UK GDPR:</strong> where they apply, we are the controller of the data
-        listed under “Personal data we collect”. The <a href="./privacy.html">privacy policy</a>{' '}
-        gives the legal basis, recipients, retention period and rights.
+        listed under “Personal data we collect”. The <a href="./privacy">privacy policy</a> gives
+        the legal basis, recipients, retention period and rights.
       </li>
       <li>
         <strong>India’s Digital Personal Data Protection Act, 2023:</strong> we are the data

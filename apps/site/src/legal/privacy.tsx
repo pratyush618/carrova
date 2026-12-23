@@ -196,7 +196,7 @@ mountLegal(
 
     <h2>13. Security</h2>
     <p>
-      The <a href="./compliance.html">compliance page</a> describes the encryption Carrova uses. No
+      The <a href="./compliance">compliance page</a> describes the encryption Carrova uses. No
       system is completely secure. Report a security problem through our{' '}
       <a href={`${REPO}/blob/main/SECURITY.md`}>security policy</a>.
     </p>

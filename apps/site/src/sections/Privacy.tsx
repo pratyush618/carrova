@@ -64,7 +64,7 @@ export function Privacy() {
         <a className="more" href="https://github.com/pratyush618/carrova/blob/main/SECURITY.md">
           Security policy
         </a>{' '}
-        <a className="more" href="./privacy.html">
+        <a className="more" href="./privacy">
           Privacy policy
         </a>
       </p>

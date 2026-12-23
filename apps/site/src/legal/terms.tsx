@@ -100,8 +100,8 @@ mountLegal(
     <p>
       If part of these terms cannot be enforced, the rest stays in effect. If we do not enforce a
       term, we have not given up the right to do so later. The{' '}
-      <a href="./privacy.html">privacy policy</a> explains how we handle personal data and is not
-      part of this agreement.
+      <a href="./privacy">privacy policy</a> explains how we handle personal data and is not part of
+      this agreement.
     </p>
     <p>
       Contact: <Contact />.

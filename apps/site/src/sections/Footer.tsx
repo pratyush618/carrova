@@ -13,9 +13,9 @@ export function Footer({ version }: { readonly version?: string | undefined }) {
           <a href="https://github.com/pratyush618/carrova/issues">Report a problem</a>
         </nav>
         <nav aria-label="Legal">
-          <a href="./privacy.html">Privacy policy</a>
-          <a href="./terms.html">Terms</a>
-          <a href="./compliance.html">Compliance</a>
+          <a href="./privacy">Privacy policy</a>
+          <a href="./terms">Terms</a>
+          <a href="./compliance">Compliance</a>
         </nav>
         <p className="fine">Apache-2.0. This site sets no cookies and loads no trackers.</p>
       </div>
