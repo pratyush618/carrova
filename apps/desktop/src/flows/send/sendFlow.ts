@@ -175,8 +175,7 @@ export function sendFlowReducer(state: SendFlowState, action: SendFlowAction): S
 export function selectionReady(state: SendFlowState): boolean {
   return (
     state.selection !== null &&
-    state.view !== null &&
-    state.view.issues.length === 0 &&
+    state.view?.issues.length === 0 &&
     state.selectErrors[state.mode] === null
   );
 }

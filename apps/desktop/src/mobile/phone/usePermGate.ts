@@ -23,7 +23,7 @@ export function usePermGate() {
   const asking = steps === null ? null : pendingPerm(perms, steps);
   return {
     asking,
-    refused: asking !== null && asking.perm === refused,
+    refused: asking?.perm === refused,
     ask: (next: readonly PhonePerm[]) => {
       setAsked((was) => ({ perms: next, attempt: was.attempt + 1 }));
     },

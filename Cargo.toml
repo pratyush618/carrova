@@ -50,7 +50,7 @@ futures-util = { version = "0.3", default-features = false }
 getrandom = "0.4"
 globset = "0.4"
 # Cross-platform interface enumeration (transport fallback address / broadcast targets).
-if-addrs = "0.15"
+if-addrs = "0.16"
 # hkdf/hmac/sha2 share one digest generation (0.11); spake2 keeps its own internally.
 hkdf = "0.13.0"
 hmac = "0.13.0"
@@ -59,7 +59,7 @@ jni = "0.21.1"
 jsonschema = { version = "0.61", default-features = false }
 # Windows Known Folder API (semantic roots), safe wrapper (carrova-platform only).
 known-folders = "1.4.2"
-mdns-sd = { version = "0.22.0", default-features = false }
+mdns-sd = { version = "0.23.0", default-features = false }
 # Android JavaVM + app context, set by tao's activity or by `android/jni.rs`.
 ndk-context = "0.1.1"
 # Directory watch on macOS (FSEvents) and Windows (ReadDirectoryChangesW); carrova-platform only.
@@ -105,7 +105,7 @@ url = "2"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 # Realtime VP8 for screen sharing over system libvpx (desktop builds only).
 vpx-rs = "0.2.1"
-walkdir = "2"
+walkdir = "3"
 # WASM plugin runtime (pure-Rust interpreter, fuel metering; carrova-plugin only).
 wasmi = { version = "2.0.0", default-features = false, features = ["std", "validate", "auto-dispatch"] }
 # WAT → WASM for plugin runtime tests (dev only).

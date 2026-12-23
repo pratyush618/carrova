@@ -11,6 +11,13 @@ updates:
     ignore:
       - dependency-name: jni # ADR 0003: stay on the version Tauri/tao/wry use
         versions: [">=0.22"]
+      # 0.23.48 deprecates the ring provider and prefers P-384 key exchange: moving
+      # changes the transport handshake, which needs sign-off. Also hides security
+      # updates, so check rustls advisories until this is lifted.
+      - dependency-name: rustls
+        versions: [">=0.23.48"]
+      - dependency-name: ureq # 3.6 needs rustls 0.23.48 and defaults to aws-lc-rs
+        versions: [">=3.6"]
     groups:
       cargo:
         patterns: ["*"]

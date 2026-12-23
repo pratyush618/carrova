@@ -1,8 +1,7 @@
 import type { ScanResult, Selection } from '../../engine/types';
 
 /** Whether a mode's reply can be sent: answered, and without issues. */
-export const usable = (result: ScanResult | null): boolean =>
-  result !== null && result.view.issues.length === 0;
+export const usable = (result: ScanResult | null): boolean => result?.view.issues.length === 0;
 
 /** An empty Manual list, as first handed to the engine. */
 export const NO_PICKS: Selection = { items: {}, export_plugins: [], confirmed_plugins: [] };

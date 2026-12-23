@@ -353,9 +353,8 @@ function applyEdit(options: PlanOptions, edit: PlanEdit, review: PlanReview): Pl
       const now = options.remaps[edit.item] ?? null;
       const same =
         now === edit.remap ||
-        (now !== null &&
-          edit.remap !== null &&
-          now.root === edit.remap.root &&
+        (edit.remap !== null &&
+          now?.root === edit.remap.root &&
           now.rel_prefix === edit.remap.rel_prefix);
       // `PlanOptions::remap`: a confirmation covers the place it was given for.
       if (same) return options;

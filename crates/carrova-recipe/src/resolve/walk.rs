@@ -34,7 +34,7 @@ impl Resolver<'_> {
         pr: &PathRef,
         scope: &Scope,
         excludes: &GlobSet,
-        next: walkdir::Result<walkdir::DirEntry>,
+        next: Result<walkdir::DirEntry, walkdir::Error>,
     ) -> Visit {
         let ent = match next {
             Ok(e) => e,

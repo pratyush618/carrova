@@ -173,7 +173,7 @@ export function CallsScreen({
               : t('calls.log.loading', { phone })}
           </Status>
         ))}
-      {log !== null && log.groups.length === 0 && (
+      {log?.groups.length === 0 && (
         <Empty
           art="call"
           title={t('calls.log.emptyTitle')}
