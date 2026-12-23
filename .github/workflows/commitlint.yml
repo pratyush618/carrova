@@ -15,6 +15,9 @@ concurrency:
 jobs:
   commits:
     name: commit messages
+    # Dependabot's generated messages can exceed header-max-length and use the
+    # `deps-dev` scope; neither can be configured away.
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
