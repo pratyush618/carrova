@@ -1470,3 +1470,58 @@ span.try-still {
     transform: none;
   }
 }
+
+/* ---------- Legal pages ---------- */
+
+.legal {
+  inline-size: min(720px, 100% - 48px);
+  margin-inline: auto;
+  padding-block: clamp(56px, 8vw, 96px) 0;
+  color: var(--text-2);
+  overflow-wrap: break-word;
+}
+
+.legal h1 {
+  color: var(--text);
+  font-size: clamp(2.25rem, 6vw, 3.25rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.legal h2 {
+  margin-block: 48px 12px;
+  color: var(--text);
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.legal h3 {
+  margin-block: 28px 8px;
+  color: var(--text);
+  font-size: 1.125rem;
+}
+
+.legal p + p,
+.legal ul + p {
+  margin-block-start: 14px;
+}
+
+.legal ul {
+  display: grid;
+  gap: 10px;
+  margin-block: 14px;
+  padding-inline-start: 1.25em;
+  list-style: disc;
+}
+
+.legal strong {
+  color: var(--text);
+}
+
+.legal a {
+  text-decoration: underline;
+}
+
+.legal .fine {
+  margin-block: 12px 28px;
+}

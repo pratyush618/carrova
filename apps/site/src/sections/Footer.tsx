@@ -1,4 +1,4 @@
-export function Footer({ version }: { readonly version: string | undefined }) {
+export function Footer({ version }: { readonly version?: string | undefined }) {
   return (
     <footer className="footer">
       <div className="footer-inner">
@@ -11,6 +11,11 @@ export function Footer({ version }: { readonly version: string | undefined }) {
           <a href="https://github.com/pratyush618/carrova/releases">Releases</a>
           <a href="https://github.com/pratyush618/carrova/blob/main/SECURITY.md">Security</a>
           <a href="https://github.com/pratyush618/carrova/issues">Report a problem</a>
+        </nav>
+        <nav aria-label="Legal">
+          <a href="./privacy.html">Privacy policy</a>
+          <a href="./terms.html">Terms</a>
+          <a href="./compliance.html">Compliance</a>
         </nav>
         <p className="fine">Apache-2.0. This site sets no cookies and loads no trackers.</p>
       </div>

@@ -12,6 +12,16 @@ export default defineConfig({
   plugins: [react(), tokensPlugin()],
   // The app's components import React from their own folder: one copy for both.
   resolve: { dedupe: ['react', 'react-dom'] },
-  build: { rolldownOptions: { input: { main: page('index.html'), live: page('live.html') } } },
+  build: {
+    rolldownOptions: {
+      input: {
+        main: page('index.html'),
+        live: page('live.html'),
+        privacy: page('privacy.html'),
+        terms: page('terms.html'),
+        compliance: page('compliance.html'),
+      },
+    },
+  },
   test: { include: ['tests/**/*.test.ts'] },
 });
