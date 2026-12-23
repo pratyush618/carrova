@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useControllers } from '../app/controllers/Controllers';
 import { EcosystemToasts } from '../app/shell/EcosystemToasts';
@@ -6,6 +6,7 @@ import { ScreenLayer } from '../app/shell/routes/ScreenRoutes';
 import { usePort } from '../engine/port';
 import type { Feature, LinkedDeviceView } from '../engine/types';
 import { current } from '../flows/remote';
+import { useAutoCheck } from '../flows/settings/useAutoCheck';
 import { PHASE2_FEATURES, type Phase2Feature } from '../screens/devices/model';
 import { Toast, Window } from '../ui';
 import { PhoneDevice, type PhoneScreen } from './home/PhoneDevice';
@@ -64,14 +65,7 @@ export function PhoneApp() {
   const offer = current(update.check);
   const offered = offer?.status === 'available' ? offer.version : null;
   // Once settings load, look for an update if the user lets Carrova (never downloads by itself).
-  const autoCheck = settings.settings?.auto_check_app;
-  const runCheck = update.runCheck;
-  const autoChecked = useRef(false);
-  useEffect(() => {
-    if (autoCheck !== true || autoChecked.current) return;
-    autoChecked.current = true;
-    runCheck();
-  }, [autoCheck, runCheck]);
+  useAutoCheck(settings.settings?.auto_check_app, update.runCheck);
   // Android permissions, asked when a feature needing them turns on.
   const gate = usePermGate();
   const turnOn = (feature: Feature) => {

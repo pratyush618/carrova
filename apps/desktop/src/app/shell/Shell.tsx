@@ -4,6 +4,7 @@ import { usePort } from '../../engine/port';
 import { bundleStatus } from '../../flows/catalog/catalogViews';
 import { callsPhone, messagesPhone } from '../../flows/phone/messagesPhone';
 import { ChromeContext, Toast, Window } from '../../ui';
+import { DAY_MS, useAutoCheck } from '../../flows/settings/useAutoCheck';
 import { useControllers } from '../controllers/Controllers';
 import type { FlowId } from '../nav/flows';
 import { navigate, type Nav, type NavEvent } from '../nav/navMachine';
@@ -70,7 +71,16 @@ export function Shell({ initial }: { readonly initial: Nav }) {
   const sending = useSession(controllers.send.state.session);
   const view = liveView(nav.view, controllers, sending);
 
-  const { send, receive } = controllers;
+  const { send, receive, settings, update } = controllers;
+  useAutoCheck(settings.settings?.auto_check_app, update.runCheck);
+  useAutoCheck(
+    settings.settings?.auto_check_recipes,
+    () => {
+      // A check would hide a running install.
+      if (settings.model?.recipes?.check.status !== 'installing') settings.checkRecipes();
+    },
+    DAY_MS,
+  );
   const leave = useCallback(
     (flow: FlowId) => {
       if (flow === 'send' || flow === 'save') send.abandon();
@@ -100,7 +110,7 @@ export function Shell({ initial }: { readonly initial: Nav }) {
   const forwarded = useForwardedSends(go, nav.view);
   useTrayNearby(nav.view.kind !== 'flow', dispatch);
   const notice = useRememberedNotice();
-  const recipes = controllers.settings.recipes;
+  const recipes = settings.recipes;
   const bell = useBell(go);
   const visibility = controllers.devices.visibility;
   const visible = visibility !== null && visibility.choice !== 'no_one';
