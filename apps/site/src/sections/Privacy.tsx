@@ -63,6 +63,9 @@ export function Privacy() {
         Open source under Apache-2.0, so anyone can check.{' '}
         <a className="more" href="https://github.com/pratyush618/carrova/blob/main/SECURITY.md">
           Security policy
+        </a>{' '}
+        <a className="more" href="./privacy.html">
+          Privacy policy
         </a>
       </p>
     </section>
