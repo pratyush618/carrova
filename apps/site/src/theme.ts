@@ -5,7 +5,7 @@ import { flushSync } from 'react-dom';
 export type ThemePref = 'system' | 'light' | 'dark';
 export type Scheme = 'light' | 'dark';
 
-// Same key and resolution as the pre-paint script in index.html.
+// Same key and resolution as the pre-paint script in public/theme-init.js.
 const KEY = 'carrova-theme';
 const media = window.matchMedia('(prefers-color-scheme: dark)');
 const listeners = new Set<() => void>();
@@ -27,7 +27,7 @@ function readPref(): ThemePref {
 let pref = readPref();
 let scheme = resolveScheme(pref, media.matches);
 
-/** Page background per scheme, for the browser's toolbar (index.html uses the same values). */
+/** Page background per scheme, for the browser's toolbar (theme-init.js uses the same values). */
 const TOOLBAR: Record<Scheme, string> = { light: '#FFFFFF', dark: '#0D0E11' };
 
 function paint() {

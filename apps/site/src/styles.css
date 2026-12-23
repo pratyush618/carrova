@@ -1,5 +1,5 @@
 /* Colours mirror the desktop app's tokens (apps/desktop/src/theme/tokens.ts), dark by default.
-   index.html sets data-theme before first paint; src/theme.ts keeps it in sync. */
+   public/theme-init.js sets data-theme before first paint; src/theme.ts keeps it in sync. */
 :root {
   --bg: #0d0e11;
   --surface-1: #131418;
