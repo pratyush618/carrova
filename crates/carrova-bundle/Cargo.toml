@@ -14,6 +14,7 @@ carrova-crypto = { workspace = true }
 carrova-platform = { workspace = true }
 carrova-plugin = { workspace = true }
 carrova-recipe = { workspace = true }
+rustls = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 serde_yaml_ng = { workspace = true }

@@ -25,3 +25,11 @@ fn ureq_failures_keep_only_their_kind() {
         NetFailure::Connect
     );
 }
+
+/// `ureq` panics on the first HTTPS request of an agent with no crypto provider.
+#[test]
+fn the_agent_has_a_crypto_provider() {
+    let agent = Https::default().0;
+    let tls = agent.config().tls_config();
+    assert!(tls.unversioned_rustls_crypto_provider().is_some());
+}

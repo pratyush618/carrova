@@ -1,6 +1,9 @@
 //! Assets over HTTP(S) with `ureq` (rustls, blocking, no async runtime).
 
+use std::sync::Arc;
 use std::time::Duration;
+
+use ureq::tls::TlsConfig;
 
 use super::{Fetcher, LATEST_POINTER, LatestPointer, POINTER_MAX_SIZE, read_capped};
 use crate::{Asset, BundleError, BundleVersion, FetchError};
@@ -13,6 +16,18 @@ use crate::{Asset, BundleError, BundleVersion, FetchError};
 /// **Placeholder**: replace `pratyush618/carrova` with the real GitHub repository
 /// before the first release (user action).
 pub const DEFAULT_BASE_URL: &str = super::releases_url!("download/");
+
+/// TLS settings of every `ureq` agent: ring, the workspace's one crypto
+/// provider (`ureq` is built without a default and panics if none is set).
+#[expect(
+    deprecated,
+    reason = "ring has no post-quantum key exchange; aws-lc is not used"
+)]
+pub(crate) fn tls_config() -> TlsConfig {
+    TlsConfig::builder()
+        .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
+        .build()
+}
 
 /// Settings for [`HttpFetcher`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,6 +76,7 @@ impl HttpFetcher {
             return Err(FetchError::Config(format!("{base} is not an https:// URL")));
         }
         let agent = ureq::Agent::config_builder()
+            .tls_config(tls_config())
             .timeout_connect(Some(config.connect_timeout))
             .timeout_global(Some(config.request_timeout))
             .https_only(config.require_https)
@@ -119,3 +135,7 @@ impl Fetcher for HttpFetcher {
         self.release
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/fetch/http/unit.rs"]
+mod tests;

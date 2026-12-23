@@ -72,7 +72,7 @@ quinn = { version = "0.11.12", default-features = false, features = ["runtime-to
 rcgen = { version = "0.14.10", default-features = false, features = ["crypto", "ring"] }
 rpassword = "7"
 rustix = { version = "1", features = ["fs", "process", "system"] }
-rustls = { version = "0.23.46", default-features = false, features = ["ring", "std"] }
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std"] }
 secrecy = "0.10"
 serde = { version = "1", features = ["derive"] }
 serde_bytes = "0.11.19"
@@ -99,8 +99,9 @@ tauri-plugin-notification = "2.8.1"
 tauri-plugin-opener = "2.7.2"
 tauri-plugin-single-instance = "2.5.5"
 tauri-plugin-updater = "2.14.1"
-# Blocking HTTP for recipe bundle fetch (rustls + ring, no tokio).
-ureq = { version = "3.5.1", default-features = false, features = ["rustls", "gzip"] }
+# Blocking HTTP for recipe bundle fetch (rustls + ring, no tokio). Its `rustls`
+# feature would add aws-lc-rs; carrova-bundle passes the ring provider instead.
+ureq = { version = "3.6.0", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
 url = "2"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 # Realtime VP8 for screen sharing over system libvpx (desktop builds only).
