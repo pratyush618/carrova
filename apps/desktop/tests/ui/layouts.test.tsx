@@ -17,9 +17,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function stubWideWindow() {
+function stubWindow(wide: boolean) {
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes('min-width: 960px'),
+    matches: wide && query.includes('min-width: 960px'),
     media: query,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
@@ -81,7 +81,7 @@ describe('FlowLayout', () => {
   });
 
   it('shows the manifest beside the main column on wide windows', () => {
-    stubWideWindow();
+    stubWindow(true);
     renderScreen(<Flow />);
     expect(screen.getByRole('complementary', { name: 'This move' })).toHaveTextContent(
       'ezio-thinkpad',
@@ -90,6 +90,7 @@ describe('FlowLayout', () => {
   });
 
   it('folds the manifest into a header button and side sheet on narrow windows', async () => {
+    stubWindow(false);
     const user = userEvent.setup();
     renderScreen(<Flow />);
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
