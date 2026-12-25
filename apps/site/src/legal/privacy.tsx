@@ -128,13 +128,15 @@ mountLegal(
     <p>The apps contact GitHub to check for and download:</p>
     <ul>
       <li>
-        <strong>app updates.</strong> The Android app checks each time it starts, unless you turn
-        that off in Settings. The desktop app checks when you ask it to;
+        <strong>app updates:</strong> when you ask, and each time the Android app starts. Desktop
+        versions after 0.3.1 also check each time they start;
       </li>
       <li>
-        <strong>the list of supported apps</strong> on computers, when you ask for it.
+        <strong>the list of supported apps</strong>, on computers only: when you ask. Desktop
+        versions after 0.3.1 also check when they start and once a day while open.
       </li>
     </ul>
+    <p>You can turn the automatic checks off in Settings. They never install anything.</p>
     <p>Carrova adds no user identifier to these requests and no information about your files.</p>
 
     <h2>9. Error reports</h2>

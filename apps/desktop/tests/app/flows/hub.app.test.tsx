@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { createFakePort } from '@/ipc/fake';
 import { importSession } from '@/ipc/fake/fixtures';
 import { renderApp } from '../../support/app';
 
@@ -110,7 +111,11 @@ describe('apps and settings', () => {
 
   it('offers a newer recipe list after a check and installs it on request', async () => {
     const user = userEvent.setup();
-    const { port } = await renderApp({ returning: true, scenario: 'recipes-update' });
+    const { port } = await renderApp({
+      returning: true,
+      scenario: 'recipes-update',
+      settings: { auto_check_recipes: false },
+    });
     const install = vi.spyOn(port, 'recipesUpdate');
     await openHub(user, 'Settings');
     await openSection(user, 'Updates');
@@ -122,9 +127,23 @@ describe('apps and settings', () => {
     expect(install).toHaveBeenCalledOnce();
   });
 
-  it('checks for a Carrova update only when asked', async () => {
+  it('checks for Carrova and recipe updates when it starts', async () => {
+    const port = createFakePort({ stepMs: 0 });
+    const app = vi.spyOn(port, 'checkUpdate');
+    const recipes = vi.spyOn(port, 'recipesCheck');
+    await renderApp({ returning: true, port });
+    await waitFor(() => {
+      expect(app).toHaveBeenCalledOnce();
+      expect(recipes).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('checks for a Carrova update only when asked, with the automatic checks off', async () => {
     const user = userEvent.setup();
-    const { port } = await renderApp({ returning: true });
+    const { port } = await renderApp({
+      returning: true,
+      settings: { auto_check_app: false, auto_check_recipes: false },
+    });
     const check = vi.spyOn(port, 'checkUpdate');
     await openHub(user, 'Settings');
     await openSection(user, 'Updates');
