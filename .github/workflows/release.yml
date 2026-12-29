@@ -233,7 +233,7 @@ jobs:
 
       # tauri-action runs `<tauriScript> build` (same build as `just package`)
       # and merges every OS's updater entry into one latest.json on the release.
-      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
+      - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # action-v1.0.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Updater (minisign) key, separate from the recipe bundle keys.
